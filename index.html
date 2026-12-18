@@ -1148,7 +1148,7 @@ $$('#transChips .chip').forEach((b) => b.addEventListener('click', () => {
 }));
 $$('[data-fx]').forEach((b) => b.addEventListener('click', () => {
   state.effects.push({ id: 'e' + Date.now(), type: b.dataset.fx, t: state.outTime, dur: 0.5 });
-  renderFx(); renderStats(); draw(state.outTime);
+  recompute(); renderAll(); draw(state.outTime);
 }));
 $$('#textOpts [data-pos]').forEach((b) => b.addEventListener('click', () => {
   state.textPos = b.dataset.pos;
@@ -1163,7 +1163,7 @@ $('#addText') && $('#addText').addEventListener('click', () => {
   if (!v) return;
   state.texts.push({ id: 't' + Date.now(), text: v, t: state.outTime, dur: 3, pos: state.textPos, anim: state.textAnim });
   $('#textInput').value = '';
-  renderTextsList(); renderStats(); draw(state.outTime);
+  recompute(); renderAll(); draw(state.outTime);
 });
 
 /* ---------------- plans / AI (unchanged) ---------------- */
