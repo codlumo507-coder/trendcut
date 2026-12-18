@@ -1190,8 +1190,14 @@ async function callModel(system, user) {
     const j = await post(c.baseUrl.replace(/\/$/, '') + '/chat/completions', { model: c.model || GROQ_MODEL, messages, max_tokens: 800 }, { Authorization: 'Bearer ' + c.key });
     return j.choices[0].message.content;
   }
-  const j = await post('https://text.pollinations.ai/openai', { model: 'openai', messages, max_tokens: 800 });
-  return j.choices[0].message.content;
+  let lastErr = null;
+  for (const model of ['openai-fast', 'openai']) {
+    try {
+      const j = await post('https://text.pollinations.ai/openai', { model, messages, max_tokens: 800 });
+      return j.choices[0].message.content;
+    } catch (e) { lastErr = e; if (e.status !== 400) throw e; }
+  }
+  throw lastErr;
 }
 
 function explain(err) {
