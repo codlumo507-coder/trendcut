@@ -1134,6 +1134,7 @@ function applyPlan(plan, opts = {}) {
   state.hook = (plan.hook || '').trim();
   state.preset = CAP_STYLES[plan.preset] ? plan.preset : state.preset;
   state.grade = ['warm', 'cool', 'none'].includes(plan.grade) ? plan.grade : state.grade;
+  if (plan.zoom === false) state.zoom = false;
   const lines = (plan.captions || []).map((c) => (typeof c === 'string' ? c : c.text)).filter(Boolean);
   retime(lines);
   renderCaps(); renderPresets(); renderStats();
@@ -1238,7 +1239,7 @@ async function fetchPlan(brief, onWait) {
     let lastErr = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const raw = await callModel(SYSTEM, `فيديو مدته ${state.outDur.toFixed(1)} ثانية، ${state.clips.length} كليب.\nفكرة صاحب الفيديو: ${brief}`);
+        const raw = await callModel(SYSTEM, `فيديو مدته ${state.outDur.toFixed(1)} ثانية، ${state.clips.length} كليب.\nفكرة صاحب الفيديو: ${brief}\nافتكر: كابشنز 2-4 كلمات للسطر، هوك 3-5 كلمات، مفاتيح JSON بس.`);
         const plan = parsePlan(raw);
         if (plan && plan.captions && plan.captions.length) { planCache[key] = plan; return plan; }
         lastErr = new Error('رد مش مفهوم');
@@ -1266,12 +1267,77 @@ function parsePlan(raw) {
   let s = String(raw).trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a === -1 || b === -1) return null;
-  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+  let obj = null;
+  const body = s.slice(a, b + 1);
+  try { obj = JSON.parse(body); }
+  catch (e) {
+    try { obj = JSON.parse(body.replace(/[\u0000-\u001F]+/g, ' ')); } catch (e2) { return null; }
+  }
+  return normalisePlan(obj);
 }
 
-const SYSTEM = `انت مخرج مونتاج مصري شاطر في ريلز تريند. ترجع JSON فقط بالشكل:
-{"hook":"جملة هوك قصيرة","captions":["سطر","سطر"],"preset":"yellow","grade":"warm"}
-قواعد: عامية مصرية، من 4 لـ 7 كابشنز، كل واحد 2-5 كلمات، preset من yellow/white/red/lime، grade من warm/cool/none، hook أقصاه 7 كلمات، مفيش أي كلام خارج الـ JSON.`;
+function mapPreset(v) {
+  const t = String(v == null ? '' : (typeof v === 'object' ? JSON.stringify(v) : v)).toLowerCase();
+  if (/yellow|أصفر|اصفر|gold|amber/.test(t)) return 'yellow';
+  if (/white|أبيض|ابيض|clean|neutral/.test(t)) return 'white';
+  if (/red|أحمر|احمر|bold/.test(t)) return 'red';
+  if (/lime|green|أخضر|اخضر/.test(t)) return 'lime';
+  return null;
+}
+function mapGrade(v) {
+  if (v == null) return null;
+  if (typeof v === 'number') return v > 0.15 ? 'warm' : v < -0.15 ? 'cool' : 'none';
+  if (typeof v === 'object') {
+    const flat = JSON.stringify(v).toLowerCase();
+    const num = ['temperature', 'warmth', 'tone', 'temp', 'warm', 'cool'].map((k) => v[k]).find((x) => typeof x === 'number');
+    if (typeof num === 'number') return num > 0.15 ? 'warm' : num < -0.15 ? 'cool' : 'none';
+    if (/warm|دافي|دافئ/.test(flat)) return 'warm';
+    if (/cool|بارد/.test(flat)) return 'cool';
+    if (/none|neutral|أصلي|اصلي/.test(flat)) return 'none';
+    return null;
+  }
+  const t = String(v).toLowerCase();
+  if (/warm|دافي|دافئ|orange|gold/.test(t)) return 'warm';
+  if (/cool|بارد|blue/.test(t)) return 'cool';
+  if (/none|neutral|أصلي|اصلي|natural/.test(t)) return 'none';
+  return null;
+}
+function splitLong(line) {
+  const words = String(line).replace(/[.!؟?؛;]+$/g, '').split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  if (words.length <= 5) return [words.join(' ')];
+  const out = [];
+  for (let i = 0; i < words.length; i += 4) out.push(words.slice(i, i + 4).join(' '));
+  return out;
+}
+function normalisePlan(o) {
+  if (!o || typeof o !== 'object') return null;
+  let caps = o.captions || o.caption || o.lines || o.texts || o.subtitles || [];
+  if (typeof caps === 'string') caps = caps.split(/\n|[.؟?،,]+/);
+  if (!Array.isArray(caps)) caps = [];
+  const texts = caps.map((c) => (typeof c === 'string' ? c : (c && (c.text || c.caption || c.line || c.content)) || '')).filter((x) => String(x).trim());
+  const short = texts.flatMap(splitLong).filter(Boolean).slice(0, 7);
+  if (!short.length) return null;
+  const hookWords = String(o.hook || o.title || o.headline || '').trim().replace(/[.]+$/, '').split(/\s+/).filter(Boolean);
+  return {
+    hook: hookWords.slice(0, 6).join(' '),
+    captions: short,
+    preset: mapPreset(o.preset != null ? o.preset : (o.style != null ? o.style : o.captionStyle)),
+    grade: mapGrade(o.grade != null ? o.grade : (o.color != null ? o.color : o.look)),
+    zoom: o.zoom !== false,
+    trim: o.trim !== false
+  };
+}
+
+const SYSTEM = `انت مونتير ريلز مصري محترف. شغلك: تحول فكرة الفيديو لكابشنز قصيرة تظهر كلمة كلمة على الشاشة.
+ترجع JSON فقط، بالمفاتيح دي بالظبط ومن غير أي مفاتيح زيادة:
+{"hook":"...","captions":["...","..."],"preset":"yellow","grade":"warm"}
+قواعد صارمة:
+- hook: سطر واحد من 3 لـ 5 كلمات، عامية مصرية، من غير نقطة في الآخر.
+- captions: من 4 لـ 6 سطور. كل سطر من 2 لـ 4 كلمات بس. ممنوع جمل كاملة، ممنوع فواصل كتير، ممنوع شرح. كل سطر فكرة واحدة سريعة تتنطق في نص ثانية.
+- preset: قيمة واحدة بالحرف من: yellow أو white أو red أو lime.
+- grade: قيمة واحدة بالحرف من: warm أو cool أو none.
+- مفيش أي كلام قبل الـ JSON أو بعده، ومفيش علامات كود.`;
 
 $('#aiBtn') && $('#aiBtn').addEventListener('click', async () => {
   const brief = $('#brief').value.trim();
