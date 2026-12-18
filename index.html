@@ -675,6 +675,7 @@ function play() {
   if (Math.abs(video.currentTime - st) > 0.25) video.currentTime = st;
   video.muted = false;
   video.play().catch(() => {});
+  stuckSince = 0; nudged = false; lastVt = -1;
   state.playing = true;
   $('#playBtn').textContent = '❚❚';
   $('#stageEmpty').style.display = 'none';
@@ -701,10 +702,29 @@ scrub.addEventListener('input', () => {
 });
 
 let raf = 0;
+let stuckSince = 0, lastVt = -1, nudged = false;
 function tick() {
   raf = requestAnimationFrame(tick);
   if (state.playing) {
     const st = video.currentTime;
+    if (st === lastVt) {
+      if (!stuckSince) stuckSince = performance.now();
+      const stuckMs = performance.now() - stuckSince;
+      if (stuckMs > 900 && !nudged) {
+        nudged = true;
+        video.muted = true;
+        video.play().catch(() => {});
+      }
+      if (stuckMs > 5000) {
+        pause();
+        if (state.recorder && state.recorder.state === 'recording') {
+          setStatus($('#exportStatus'), 'التشغيل اتعطل — التصدير اتوقف. دوس تشغيل وجرب تاني.', 'err');
+          state.recorder.stop();
+        }
+        stuckSince = 0; nudged = false; lastVt = -1;
+        return;
+      }
+    } else { stuckSince = 0; nudged = false; lastVt = st; }
     const g = state.segments.find((seg) => st >= seg.s - 0.05 && st < seg.e);
     if (!g) {
       const next = state.segments.find((seg) => seg.s > st - 0.02);
