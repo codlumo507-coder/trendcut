@@ -278,6 +278,39 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .row2 input{flex:1;min-width:0;background:#0E0E10;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--cream)}
 .btn.small{padding:8px 12px;border-radius:10px;font-size:12.5px;box-shadow:2px 2px 0 #000}
 
+/* ---------- NLE timeline ---------- */
+.nle{background:#0F0F11;border:1px solid var(--line);border-radius:14px;padding:8px 8px 6px;margin-bottom:10px}
+.nle-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nle-time{font-variant-numeric:tabular-nums;font-size:12px;color:var(--yellow);min-width:52px;direction:ltr}
+.nle-hint{flex:1;font-size:10.5px;color:#6C6C76;line-height:1.3}
+.nle-zoom{display:flex;align-items:center;gap:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:99px;padding:2px 4px}
+.nle-zoom span{font-size:10.5px;color:var(--muted);min-width:22px;text-align:center;direction:ltr}
+.zb{width:24px;height:24px;border-radius:50%;border:0;background:#2A2A31;color:#fff;font-size:14px;line-height:1}
+.nle-body{display:flex;gap:6px}
+.nle-labels{display:flex;flex-direction:column;gap:4px;flex:none;width:34px;padding-top:22px}
+.nle-labels span{font-size:9px;color:#6C6C76;height:44px;display:flex;align-items:center;justify-content:center;background:#161619;border-radius:6px}
+.nle-labels span:nth-child(2),.nle-labels span:nth-child(3){height:30px}
+.nle-view{position:relative;flex:1;min-width:0;border-radius:10px;background:#0A0A0C;overflow:hidden}
+.nle-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;direction:ltr}
+.nle-canvas{position:relative;min-width:100%;direction:ltr}
+.nle-ruler{position:relative;height:22px;border-bottom:1px solid #1F1F24;cursor:ew-resize}
+.nle-tick{position:absolute;top:0;bottom:0;border-left:1px solid #26262C;font-size:8.5px;color:#6C6C76;padding-left:3px;line-height:22px;direction:ltr}
+.nle-lane{position:relative;height:44px;border-bottom:1px solid #17171B;background:repeating-linear-gradient(90deg,#101013 0 1px,transparent 1px 10px)}
+#laneOverlay,#laneAudio{height:30px}
+.nle-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--red);pointer-events:none;box-shadow:0 0 8px rgba(255,75,62,.8);z-index:5}
+.nle-playhead::before{content:"";position:absolute;top:0;left:-5px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--red)}
+.blk{position:absolute;top:2px;bottom:2px;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.6);box-sizing:border-box;touch-action:none;cursor:grab}
+.blk.v{background-color:#242430;background-size:auto 100%;background-repeat:repeat-x}
+.blk.v.on{outline:2px solid var(--yellow);outline-offset:-1px}
+.blk.o{background:#3A2E10;border-color:#5A4715}
+.blk.o.fx{background:#3A1418;border-color:#6A2029}
+.blk.o.on{outline:2px solid var(--yellow)}
+.blk.a{background:#12251A;border-color:#1F4A31}
+.blk .lbl{position:absolute;left:3px;top:2px;font-size:9px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;overflow:hidden;max-width:100%}
+.blk .hdl{position:absolute;top:0;bottom:0;width:10px;background:rgba(255,255,255,.14);cursor:ew-resize}
+.blk .hdl.l{left:0}.blk .hdl.r{right:0}
+.blk canvas{position:absolute;inset:0;width:100%;height:100%}
+
 </style>
 </head>
 <body>
@@ -338,7 +371,31 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
     <section class="panel hidden" id="toolsPanel">
       <h2><span class="tag">أدوات</span> المونتاج اليدوي</h2>
       <div class="sub">دوس على كليب في التايم لاين، وبعدين عدّل عليه. كل حاجة بتظهر في المعاينة وبتطلع في التصدير.</div>
-      <div class="timeline" id="timeline"></div>
+      <div class="nle" id="nle">
+        <div class="nle-top">
+          <span class="nle-time" id="nleTime">0:00.0</span>
+          <span class="nle-hint">اسحب الشريط تحت المؤشر للتحريك، واسحب أطراف الكليب للقص</span>
+          <div class="nle-zoom">
+            <button class="zb" data-z="-1" aria-label="تصغير">−</button>
+            <span id="nleZoom">60</span>
+            <button class="zb" data-z="1" aria-label="تكبير">+</button>
+          </div>
+        </div>
+        <div class="nle-body">
+          <div class="nle-labels"><span>فيديو</span><span>نص</span><span>صوت</span></div>
+          <div class="nle-view" id="nleView">
+            <div class="nle-scroll" id="nleScroll">
+              <div class="nle-canvas" id="nleCanvas">
+                <div class="nle-ruler" id="nleRuler"></div>
+                <div class="nle-lane" id="laneVideo"></div>
+                <div class="nle-lane" id="laneOverlay"></div>
+                <div class="nle-lane" id="laneAudio"></div>
+              </div>
+            </div>
+            <div class="nle-playhead" id="nlePlayhead"></div>
+          </div>
+        </div>
+      </div>
       <div class="toolrow" id="clipActions">
         <button class="tbtn" data-act="in">قص البداية</button>
         <button class="tbtn" data-act="out">قص النهاية</button>
@@ -550,8 +607,9 @@ async function addFiles(files, opts = {}) {
     if (!dur) continue;
     const m = { id: 'm' + (++mid), el, name: f.name, dur, thumb: null };
     state.medias.push(m);
-    state.clips.push({ id: 'c' + (++cid), mediaId: m.id, in: 0, out: dur, speed: 1, filter: 'none', transition: 'none' });
+    state.clips.push({ id: 'c' + (++cid), mediaId: m.id, start: tlEnd(), in: 0, out: dur, speed: 1, filter: 'none', transition: 'none' });
     makeThumb(m);
+    computePeaks(m);
   }
   if (!state.clips.length) return;
   state.sel = state.clips[state.clips.length - 1].id;
@@ -586,20 +644,30 @@ function mediaOf(clip) { return state.medias.find((m) => m.id === clip.mediaId);
 const clipDur = (c) => Math.max(0.1, (c.out - c.in) / c.speed);
 const clipById = (id) => state.clips.find((c) => c.id === id);
 
+function tlEnd() {
+  let m = 0;
+  for (const c of state.clips) m = Math.max(m, (c.start || 0) + clipDur(c));
+  return m;
+}
+function tlDur() {
+  let m = tlEnd();
+  for (const t of state.texts) m = Math.max(m, t.t + t.dur);
+  for (const e of state.effects) m = Math.max(m, e.t + e.dur);
+  return Math.max(1, m);
+}
 function recompute() {
-  state.outDur = state.clips.reduce((a, c) => a + clipDur(c), 0);
+  state.outDur = tlDur();
   const t = $('#tAll'); if (t) t.textContent = fmt(state.outDur);
+  if (typeof tlRender === 'function') tlRender();
 }
 
 function clipAt(t) {
-  let acc = 0;
   for (const c of state.clips) {
     const d = clipDur(c);
-    if (t < acc + d || c === state.clips[state.clips.length - 1]) {
-      const local = clamp(t - acc, 0, d);
+    if (t >= c.start && t < c.start + d) {
+      const local = t - c.start;
       return { clip: c, local, srcT: c.in + local * c.speed, dur: d };
     }
-    acc += d;
   }
   return null;
 }
@@ -682,6 +750,7 @@ function tick(ts) {
       pause();
       if (state.recorder && state.recorder.state === 'recording') setTimeout(() => state.recorder.stop(), 250);
     }
+    if (typeof tlFollow === 'function') tlFollow();
     scrub.value = Math.round((state.outTime / (state.outDur || 1)) * 1000);
     scrub.style.setProperty('--p', (state.outTime / (state.outDur || 1)) * 100 + '%');
     $('#tNow').textContent = fmt(state.outTime);
@@ -946,28 +1015,14 @@ function showStudio() {
     .forEach((id) => { const el = $('#' + id); if (el) el.classList.remove('hidden'); });
   const e = $('#stageEmpty'); if (e) e.style.display = 'none';
   $('#tAll').textContent = fmt(state.outDur);
+  tlInit(); tlRender();
 }
 
 function renderAll() {
   renderTimeline(); renderClipTools(); renderStats(); renderCaps(); renderPresets(); renderFx(); renderTextsList();
 }
 
-function renderTimeline() {
-  const box = $('#timeline');
-  if (!box) return;
-  box.innerHTML = '';
-  state.clips.forEach((c, i) => {
-    const m = mediaOf(c);
-    const d = document.createElement('button');
-    d.className = 'tclip' + (c.id === state.sel ? ' on' : '');
-    d.style.flexGrow = String(Math.max(0.6, clipDur(c)));
-    d.innerHTML = `<span class="tc-idx">${i + 1}</span>
-      ${m && m.thumb ? `<img src="${m.thumb}" alt="">` : '<span class="tc-noimg"></span>'}
-      <span class="tc-meta">${clipDur(c).toFixed(1)}s${c.speed !== 1 ? ' · ' + c.speed + '×' : ''}</span>`;
-    d.addEventListener('click', () => { state.sel = c.id; renderTimeline(); renderClipTools(); });
-    box.append(d);
-  });
-}
+function renderTimeline() { if (typeof tlRender === 'function') tlRender(); }
 
 function selClip() { return clipById(state.sel) || state.clips[0]; }
 
@@ -1035,17 +1090,20 @@ function splitClip() {
   const h = clipAt(state.outTime);
   if (!h) return;
   const c = h.clip;
-  const cut = clamp(h.srcT, c.in + 0.2, c.out - 0.2);
-  if (cut <= c.in + 0.15 || cut >= c.out - 0.15) return;
-  const right = { ...c, id: 'c' + (++cid), in: cut };
-  c.out = cut;
+  const cutSrc = clamp(h.srcT, c.in + 0.2, c.out - 0.2);
+  if (cutSrc <= c.in + 0.15 || cutSrc >= c.out - 0.15) return;
+  const cutAt = c.start + (cutSrc - c.in) / c.speed;
+  const right = { ...c, id: 'c' + (++cid), start: cutAt, in: cutSrc };
+  c.out = cutSrc;
   state.clips.splice(state.clips.indexOf(c) + 1, 0, right);
   recompute(); renderAll(); draw(state.outTime);
 }
 function dupClip() {
   const c = selClip(); if (!c) return;
-  const copy = { ...c, id: 'c' + (++cid) };
-  state.clips.splice(state.clips.indexOf(c) + 1, 0, copy);
+  const d = clipDur(c);
+  const copy = { ...c, id: 'c' + (++cid), start: c.start + d };
+  for (const x of state.clips) if (x !== c && x.start >= copy.start - 0.001) x.start += d;
+  state.clips.push(copy);
   state.sel = copy.id;
   recompute(); renderAll();
 }
@@ -1057,11 +1115,8 @@ function delClip() {
   recompute(); renderAll(); draw(state.outTime);
 }
 function moveClip(dir) {
-  const i = state.clips.findIndex((c) => c.id === state.sel);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= state.clips.length) return;
-  const [c] = state.clips.splice(i, 1);
-  state.clips.splice(j, 0, c);
+  const c = selClip(); if (!c) return;
+  c.start = Math.max(0, c.start + dir * 0.5);
   recompute(); renderAll(); draw(state.outTime);
 }
 
@@ -1501,6 +1556,244 @@ $('#dlgSave') && $('#dlgSave').addEventListener('click', () => {
   updateKeyHint();
   setStatus($('#aiStatus'), key ? 'المفتاح اتحفظ. المخرج الذكي جاهز.' : 'اتحفظ. من غير مفتاح، الموديل المجاني بس.', key ? 'ok' : '');
 });
+
+/* ---------------- NLE timeline ---------------- */
+const TL = { pps: 60, playX: 60, drag: null, suppress: false };
+const el = (id) => document.getElementById(id);
+const fmtT = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); return m + ':' + (t % 60).toFixed(1).padStart(4, '0'); };
+const tlTime = () => { const sc = el('nleScroll'); return sc ? (sc.scrollLeft + TL.playX) / TL.pps : 0; };
+
+function tlSeek(t) {
+  const sc = el('nleScroll'); if (!sc) return;
+  TL.suppress = true;
+  sc.scrollLeft = Math.max(0, t * TL.pps - TL.playX);
+  TL.suppress = false;
+  state.outTime = clamp(t, 0, state.outDur);
+  const nt = el('nleTime'); if (nt) nt.textContent = fmtT(state.outTime);
+  draw(state.outTime);
+}
+
+function tlFollow() {
+  const sc = el('nleScroll'); if (!sc) return;
+  const target = state.outTime * TL.pps - TL.playX;
+  if (Math.abs(sc.scrollLeft - target) > 2) { TL.suppress = true; sc.scrollLeft = target; TL.suppress = false; }
+  const nt = el('nleTime'); if (nt) nt.textContent = fmtT(state.outTime);
+}
+
+function tlRender() {
+  const sc = el('nleScroll'), canvas = el('nleCanvas'), ruler = el('nleRuler');
+  if (!sc || !canvas || !ruler) return;
+  const d = tlDur();
+  canvas.style.width = Math.max(sc.clientWidth, d * TL.pps + 24) + 'px';
+  TL.playX = Math.round(sc.clientWidth * 0.34);
+  el('nlePlayhead').style.left = TL.playX + 'px';
+
+  const step = TL.pps >= 110 ? 0.5 : TL.pps >= 55 ? 1 : TL.pps >= 28 ? 2 : 5;
+  let html = '';
+  for (let t = 0; t <= d + step; t += step) html += `<div class="nle-tick" style="left:${t * TL.pps}px">${step < 1 ? t.toFixed(1) : Math.round(t)}s</div>`;
+  ruler.innerHTML = html;
+
+  const lv = el('laneVideo'), lo = el('laneOverlay'), la = el('laneAudio');
+  lv.innerHTML = ''; lo.innerHTML = ''; la.innerHTML = '';
+
+  for (const c of state.clips) {
+    const m = mediaOf(c);
+    const b = document.createElement('div');
+    b.className = 'blk v' + (c.id === state.sel ? ' on' : '');
+    b.style.left = (c.start * TL.pps) + 'px';
+    b.style.width = Math.max(8, clipDur(c) * TL.pps) + 'px';
+    if (m && m.thumb) b.style.backgroundImage = `url(${m.thumb})`;
+    b.innerHTML = `<span class="lbl">${m ? (m.name || '').slice(0, 10) : ''}</span><span class="hdl l"></span><span class="hdl r"></span>`;
+    b.dataset.id = c.id; b.dataset.kind = 'clip';
+    lv.append(b);
+
+    const a = document.createElement('div');
+    a.className = 'blk a';
+    a.style.left = (c.start * TL.pps) + 'px';
+    a.style.width = Math.max(8, clipDur(c) * TL.pps) + 'px';
+    a.dataset.id = c.id; a.dataset.kind = 'audio';
+    const cvs = document.createElement('canvas');
+    cvs.width = Math.max(8, Math.round(clipDur(c) * TL.pps));
+    cvs.height = 30;
+    a.append(cvs);
+    la.append(a);
+    if (m && m.peaks) drawWave(cvs, m, c);
+  }
+
+  for (const tx of state.texts) {
+    const b = document.createElement('div');
+    b.className = 'blk o';
+    b.style.left = (tx.t * TL.pps) + 'px';
+    b.style.width = Math.max(10, tx.dur * TL.pps) + 'px';
+    b.innerHTML = `<span class="lbl">${tx.text.slice(0, 12)}</span><span class="hdl l"></span><span class="hdl r"></span>`;
+    b.dataset.id = tx.id; b.dataset.kind = 'text';
+    lo.append(b);
+  }
+  for (const e of state.effects) {
+    const b = document.createElement('div');
+    b.className = 'blk o fx';
+    b.style.left = (e.t * TL.pps) + 'px';
+    b.style.width = Math.max(10, e.dur * TL.pps) + 'px';
+    b.innerHTML = `<span class="lbl">${e.type === 'flash' ? '⚡' : e.type === 'glitch' ? '📺' : '💥'}</span>`;
+    b.dataset.id = e.id; b.dataset.kind = 'fx';
+    lo.append(b);
+  }
+  const nt = el('nleTime'); if (nt) nt.textContent = fmtT(state.outTime);
+}
+
+function drawWave(cvs, m, c) {
+  const x = cvs.getContext('2d');
+  const w = cvs.width, h = cvs.height;
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = '#3DDC84';
+  const peaks = m.peaks;
+  const n = peaks.length;
+  const from = (c.in / m.dur) * n, to = (c.out / m.dur) * n;
+  for (let i = 0; i < w; i++) {
+    const idx = Math.floor(from + (to - from) * (i / w));
+    const v = peaks[Math.min(n - 1, Math.max(0, idx))] || 0;
+    const bh = Math.max(1, v * (h - 4));
+    x.fillRect(i, (h - bh) / 2, 1, bh);
+  }
+}
+
+async function computePeaks(m) {
+  if (m.peaks || m.peaksBusy) return;
+  m.peaksBusy = true;
+  try {
+    const buf = await (await fetch(m.el.src)).arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    const audio = await ac.decodeAudioData(buf);
+    const data = audio.getChannelData(0);
+    const N = 600, step = Math.max(1, Math.floor(data.length / N));
+    const peaks = new Float32Array(N);
+    let mx = 0;
+    for (let i = 0; i < N; i++) {
+      let v = 0;
+      for (let j = 0; j < step; j++) { const a = Math.abs(data[i * step + j] || 0); if (a > v) v = a; }
+      peaks[i] = v; if (v > mx) mx = v;
+    }
+    if (mx > 0) for (let i = 0; i < N; i++) peaks[i] = peaks[i] / mx;
+    m.peaks = peaks;
+    ac.close && ac.close();
+    tlRender();
+  } catch (e) {}
+  m.peaksBusy = false;
+}
+
+function snapTime(v, exclude) {
+  const cands = [0, state.outTime];
+  for (const c of state.clips) if (c !== exclude) cands.push(c.start, c.start + clipDur(c));
+  for (const t of state.texts) cands.push(t.t, t.t + t.dur);
+  let best = v, bd = 8 / TL.pps;
+  for (const c of cands) { const dd = Math.abs(c - v); if (dd < bd) { bd = dd; best = c; } }
+  return best;
+}
+
+function onTlDown(e) {
+  const sc = el('nleScroll'); if (!sc) return;
+  const blk = e.target.closest ? e.target.closest('.blk') : null;
+  if (!blk) { TL.drag = { mode: 'scrub', x: e.clientX, s0: sc.scrollLeft }; e.preventDefault(); return; }
+  const kind = blk.dataset.kind, id = blk.dataset.id;
+  if (kind === 'audio') return;
+  const rect = blk.getBoundingClientRect();
+  const edge = (e.clientX - rect.left < 14) ? 'l' : ((rect.right - e.clientX) < 14 ? 'r' : 'm');
+  const d = { kind, id, x: e.clientX, el: blk, mode: edge === 'm' ? 'move' : (edge === 'l' ? 'trimL' : 'trimR') };
+  if (kind === 'clip') { const c = clipById(id); if (!c) return; state.sel = c.id; d.start0 = c.start; d.in0 = c.in; d.out0 = c.out; d.speed = c.speed; d.mediaDur = mediaOf(c).dur; renderClipTools(); tlRender(); }
+  if (kind === 'text') { const tx = state.texts.find((x) => x.id === id); if (!tx) return; d.t0 = tx.t; d.dur0 = tx.dur; }
+  if (kind === 'fx') { const fx = state.effects.find((x) => x.id === id); if (!fx) return; d.t0 = fx.t; d.mode = 'move'; }
+  TL.drag = d;
+  try { blk.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+}
+
+function onTlMove(e) {
+  const d = TL.drag; if (!d) return;
+  const dx = e.clientX - d.x;
+  if (d.mode === 'scrub') { el('nleScroll').scrollLeft = d.s0 - dx; return; }
+  const dt = dx / TL.pps;
+  if (d.kind === 'clip') {
+    const c = clipById(d.id); if (!c) return;
+    if (d.mode === 'move') {
+      c.start = Math.max(0, snapTime(d.start0 + dt, c));
+      d.el.style.left = (c.start * TL.pps) + 'px';
+      state.outTime = clamp(c.start + Math.min(0.08, clipDur(c) / 2), 0, 1e9);
+    } else if (d.mode === 'trimL') {
+      const ns = Math.max(0, d.start0 + dt);
+      const nin = clamp(d.in0 + (ns - d.start0) * d.speed, 0, c.out - 0.25);
+      c.in = nin;
+      c.start = d.start0 + (nin - d.in0) / d.speed;
+      d.el.style.left = (c.start * TL.pps) + 'px';
+      d.el.style.width = Math.max(8, clipDur(c) * TL.pps) + 'px';
+      state.outTime = c.start + 0.02;
+    } else {
+      const nout = clamp(d.out0 + dt * d.speed, c.in + 0.25, d.mediaDur);
+      c.out = nout;
+      d.el.style.width = Math.max(8, clipDur(c) * TL.pps) + 'px';
+      state.outTime = c.start + clipDur(c) - 0.02;
+    }
+  } else if (d.kind === 'text') {
+    const tx = state.texts.find((x) => x.id === d.id); if (!tx) return;
+    if (d.mode === 'move') { tx.t = Math.max(0, snapTime(d.t0 + dt, null)); d.el.style.left = (tx.t * TL.pps) + 'px'; state.outTime = tx.t + 0.02; }
+    else if (d.mode === 'trimL') { const nt2 = Math.max(0, d.t0 + dt); tx.dur = Math.max(0.3, d.dur0 - (nt2 - d.t0)); tx.t = nt2; d.el.style.left = (tx.t * TL.pps) + 'px'; d.el.style.width = tx.dur * TL.pps + 'px'; state.outTime = tx.t + 0.02; }
+    else { tx.dur = Math.max(0.3, d.dur0 + dt); d.el.style.width = tx.dur * TL.pps + 'px'; state.outTime = tx.t + tx.dur - 0.02; }
+  } else if (d.kind === 'fx') {
+    const fx = state.effects.find((x) => x.id === d.id); if (!fx) return;
+    fx.t = Math.max(0, d.t0 + dt); d.el.style.left = (fx.t * TL.pps) + 'px'; state.outTime = fx.t + 0.02;
+  }
+  state.outTime = clamp(state.outTime, 0, Math.max(1, tlDur()));
+  const nt = el('nleTime'); if (nt) nt.textContent = fmtT(state.outTime);
+  draw(state.outTime);
+}
+
+function onTlUp() {
+  if (!TL.drag) return;
+  const wasDrag = TL.drag.mode !== 'scrub';
+  TL.drag = null;
+  if (wasDrag) { recompute(); renderAll(); tlSeek(state.outTime); }
+}
+
+function tlInit() {
+  const view = el('nleView'), sc = el('nleScroll');
+  if (!view || !sc || view.dataset.init) return;
+  view.dataset.init = '1';
+  el('nleCanvas').addEventListener('pointerdown', onTlDown);
+  window.addEventListener('pointermove', onTlMove);
+  window.addEventListener('pointerup', onTlUp);
+  window.addEventListener('pointercancel', onTlUp);
+  sc.addEventListener('scroll', () => {
+    if (TL.suppress) return;
+    const t = clamp(tlTime(), 0, Math.max(0.1, state.outDur));
+    state.outTime = t;
+    const nt = el('nleTime'); if (nt) nt.textContent = fmtT(t);
+    if (!state.playing) draw(t);
+  });
+  $$('.zb').forEach((b) => b.addEventListener('click', () => {
+    const t = tlTime();
+    TL.pps = clamp(TL.pps * (Number(b.dataset.z) > 0 ? 1.4 : 1 / 1.4), 20, 220);
+    el('nleZoom').textContent = Math.round(TL.pps);
+    tlRender(); tlSeek(t);
+  }));
+  let pinch = null;
+  view.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinch = { d: Math.hypot(dx, dy), pps: TL.pps, t: tlTime() };
+    }
+  }, { passive: true });
+  view.addEventListener('touchmove', (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const d = Math.hypot(dx, dy);
+    TL.pps = clamp(pinch.pps * (d / pinch.d), 20, 220);
+    el('nleZoom').textContent = Math.round(TL.pps);
+    tlRender(); tlSeek(pinch.t);
+  }, { passive: true });
+  view.addEventListener('touchend', () => { pinch = null; }, { passive: true });
+}
 
 /* ---------------- inputs ---------------- */
 const fileInput = $('#fileInput'), fileInput2 = $('#fileInput2');
