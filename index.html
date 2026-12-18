@@ -311,6 +311,31 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .blk .hdl.l{left:0}.blk .hdl.r{right:0}
 .blk canvas{position:absolute;inset:0;width:100%;height:100%}
 
+/* ---------- agent ---------- */
+.agent-log{max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.agent-msg{font-size:12.5px;line-height:1.5;padding:7px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:#D8D8E0}
+.agent-msg.me{background:#1B2436;border-color:#27405F;color:#CFE1FF}
+.agent-msg.err{background:#2A1416;border-color:#5A2026;color:#FFC9C9}
+#cmd{width:100%;min-height:60px;resize:vertical;background:#0E0E10;color:var(--cream);border:1px solid var(--line);border-radius:12px;padding:10px;line-height:1.6}
+#cmd:focus{outline:2px solid var(--yellow);outline-offset:1px}
+.agent-steps{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.step{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#9A9AA3;padding:6px 9px;border-radius:9px;background:#121215;border:1px solid #1F1F24}
+.step .ic{width:15px;flex:none;text-align:center}
+.step.run{border-color:var(--yellow);color:#F5F1E6;background:#1B1710}
+.step.run .ic::before{content:"◐";color:var(--yellow)}
+.step.done{color:#B9C8B9}
+.step.done .ic::before{content:"✓";color:var(--lime)}
+.step.fail{border-color:#5A2026;color:#FFC9C9}
+.step.fail .ic::before{content:"✕";color:var(--red)}
+.agent-cursor{position:fixed;left:0;top:0;width:26px;height:26px;z-index:9998;pointer-events:none;
+  transition:transform .45s cubic-bezier(.22,.61,.36,1);filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));opacity:0}
+.agent-cursor.on{opacity:1}
+.agent-cursor svg{display:block}
+.agent-cursor::after{content:"";position:absolute;left:-14px;top:-14px;width:34px;height:34px;border-radius:50%;
+  border:2px solid var(--yellow);opacity:0}
+.agent-cursor.tap::after{animation:tap .5s ease-out}
+@keyframes tap{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.4)}}
+
 </style>
 </head>
 <body>
@@ -368,6 +393,24 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   <div class="stack" id="workCol">
 
 
+    <section class="panel hidden" id="agentPanel">
+      <h2><span class="tag">وكيل</span> قول اللي عايزه</h2>
+      <div class="sub">اكتب أمر بالعامية، سطر لكل أمر. الوكيل بينفذه على التايم لاين قدامك، وبتقدر توقف أو ترجع بخطوة.</div>
+      <div class="agent-log" id="agentLog"></div>
+      <textarea id="cmd" rows="2" placeholder="مثال:&#10;اقص السكتات&#10;اعمل كابشن: السنة بتخلص"></textarea>
+      <div class="chips" id="cmdChips">
+        <button class="chip" data-cmd="اقص السكتات">اقص السكتات</button>
+        <button class="chip" data-cmd="اعمل فلتر سينمائي">فلتر سينمائي</button>
+        <button class="chip" data-cmd="خلي السرعة 1.5">سرعة 1.5</button>
+        <button class="chip" data-cmd="حط فلاش هنا">فلاش</button>
+      </div>
+      <div class="row2">
+        <button class="btn primary" id="runCmd">نفّذ الأوامر</button>
+        <button class="btn ghost" id="stopCmd">إيقاف</button>
+        <button class="btn ghost" id="undoCmd">تراجع</button>
+      </div>
+      <div class="agent-steps" id="agentSteps"></div>
+    </section>
     <section class="panel hidden" id="toolsPanel">
       <h2><span class="tag">أدوات</span> المونتاج اليدوي</h2>
       <div class="sub">دوس على كليب في التايم لاين، وبعدين عدّل عليه. كل حاجة بتظهر في المعاينة وبتطلع في التصدير.</div>
@@ -1011,7 +1054,7 @@ function drawMark() {
 /* ---------------- studio ui ---------------- */
 function showStudio() {
   $('#hero').classList.add('hidden');
-  ['stageWrap', 'toolsPanel', 'analysisPanel', 'aiPanel', 'capsPanel', 'stylePanel', 'exportPanel', 'howPanel']
+  ['stageWrap', 'agentPanel', 'toolsPanel', 'analysisPanel', 'aiPanel', 'capsPanel', 'stylePanel', 'exportPanel', 'howPanel']
     .forEach((id) => { const el = $('#' + id); if (el) el.classList.remove('hidden'); });
   const e = $('#stageEmpty'); if (e) e.style.display = 'none';
   $('#tAll').textContent = fmt(state.outDur);
@@ -1556,6 +1599,338 @@ $('#dlgSave') && $('#dlgSave').addEventListener('click', () => {
   updateKeyHint();
   setStatus($('#aiStatus'), key ? 'المفتاح اتحفظ. المخرج الذكي جاهز.' : 'اتحفظ. من غير مفتاح، الموديل المجاني بس.', key ? 'ok' : '');
 });
+
+/* ---------------- in-app agent ---------------- */
+const AG = { running: false, stop: false, undo: [], cursor: null, pending: null };
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function agLog(text, cls) {
+  const box = $('#agentLog');
+  if (!box) return;
+  const d = document.createElement('div');
+  d.className = 'agent-msg' + (cls ? ' ' + cls : '');
+  d.textContent = text;
+  box.append(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+function agSnapshot() {
+  return JSON.stringify({ clips: state.clips, texts: state.texts, effects: state.effects, captions: state.captions, hook: state.hook, preset: state.preset, grade: state.grade });
+}
+function agRestore(s) {
+  const o = JSON.parse(s);
+  state.clips = o.clips; state.texts = o.texts; state.effects = o.effects;
+  state.captions = o.captions; state.hook = o.hook; state.preset = o.preset; state.grade = o.grade;
+  state.sel = state.clips[0] ? state.clips[0].id : null;
+  recompute(); renderAll(); draw(state.outTime);
+}
+
+function agCursor() {
+  if (AG.cursor) return AG.cursor;
+  const c = document.createElement('div');
+  c.className = 'agent-cursor';
+  c.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2 L20 12 L12.5 13.6 L16 21 L13 22.3 L9.6 14.8 L4 19 Z" fill="#FFD54A" stroke="#000" stroke-width="1.2"/></svg>';
+  document.body.appendChild(c);
+  AG.cursor = c;
+  return c;
+}
+async function agMoveTo(el) {
+  const c = agCursor();
+  const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+  const x = r ? r.left + Math.min(r.width / 2, 60) : window.innerWidth / 2;
+  const y = r ? r.top + r.height / 2 : window.innerHeight / 2;
+  c.classList.add('on');
+  c.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  await sleep(430);
+}
+async function agTap() {
+  const c = agCursor();
+  c.classList.remove('tap');
+  void c.offsetWidth;
+  c.classList.add('tap');
+  await sleep(240);
+}
+function agHideCursor() { if (AG.cursor) AG.cursor.classList.remove('on'); }
+
+/* ---- silence detection from the stored peaks ---- */
+function silenceRanges(m) {
+  if (!m || !m.peaks) return [];
+  const N = m.peaks.length, dt = m.dur / N;
+  const out = [];
+  let run = 0, st = 0;
+  for (let i = 0; i < N; i++) {
+    if (m.peaks[i] < 0.09) { if (!run) st = i; run++; }
+    else { if (run * dt >= 0.4) out.push([st * dt, i * dt]); run = 0; }
+  }
+  if (run * dt >= 0.4) out.push([st * dt, N * dt]);
+  return out.filter(([a, b]) => b - a >= 0.4 && a > 0.08 && b < m.dur - 0.08);
+}
+
+function keptSegments(c, silences) {
+  const segs = [];
+  let cur = c.in;
+  for (const [a, b] of silences) {
+    if (b <= c.in || a >= c.out) continue;
+    const s = Math.max(a, c.in), e = Math.min(b, c.out);
+    if (s > cur + 0.12) segs.push([cur, s]);
+    cur = Math.max(cur, e);
+  }
+  if (cur < c.out - 0.12) segs.push([cur, c.out]);
+  return segs;
+}
+
+/* ---- action builders: each returns steps that really mutate the timeline ---- */
+function buildSteps(action, params) {
+  params = params || {};
+  const S = (label, target, run) => ({ label, target, run, el: null, state: '' });
+
+  if (action === 'trimSilences') {
+    return [
+      S('بقرأ الصوت وأطلع الموجة', '#laneAudio', async () => {
+        for (const m of state.medias) if (!m.peaks) await computePeaks(m);
+        return 'الموجة اتقرأت';
+      }),
+      S('بدوّر على السكتات', '.blk.v', async () => {
+        let total = 0;
+        for (const m of state.medias) total += silenceRanges(m).length;
+        AG.found = total;
+        return total ? `لقيت ${total} سكتة` : 'مفيش سكتات واضحة';
+      }),
+      S('بقص السكتات وأرتب الكليبات', '#laneVideo', async () => {
+        let removed = 0, made = 0;
+        const out = [];
+        for (const c of state.clips) {
+          const m = mediaOf(c);
+          const sil = silenceRanges(m);
+          const segs = sil.length ? keptSegments(c, sil) : [[c.in, c.out]];
+          let cursor = c.start;
+          segs.forEach(([a, b], i) => {
+            const d = (b - a) / c.speed;
+            out.push({ ...c, id: 'c' + (++cid), start: cursor, in: a, out: b });
+            cursor += d;
+            made++;
+          });
+          if (segs.length > 1) removed += (c.out - c.in) - segs.reduce((x, [a, b]) => x + (b - a), 0);
+        }
+        if (out.length) { state.clips = out; state.sel = out[0].id; }
+        recompute(); renderAll();
+        AG.lastRemoved = removed;
+        return removed > 0.1 ? `شلت ${removed.toFixed(1)} ثانية سكتات، بقى عندك ${out.length} كليب` : 'مفيش سكتات تتشال';
+      })
+    ];
+  }
+
+  if (action === 'captions') {
+    const text = (params.text || '').trim();
+    if (!text) {
+      return [S('محتاج الكلام', '#cmd', async () => {
+        AG.pending = 'captions';
+        agLog('اكتبلي الكلام اللي عايزه على الشاشة (سطر أو اتنين) وأنا أعمله كابشن.', 'err');
+        return 'مستني الكلام';
+      })];
+    }
+    return [
+      S('بقسم الكلام لسطور قصيرة', '#caps', async () => { AG.lines = splitLines(text, 6); return `${AG.lines.length} سطر`; }),
+      S('بحط الكابشنز على التايم لاين', '.blk.v', async () => {
+        retime(AG.lines); renderCaps(); renderAll(); draw(state.outTime);
+        return `الكابشنز اتحطت: ${state.captions.length} سطر`;
+      })
+    ];
+  }
+
+  if (action === 'filter') {
+    const key = FILTERS[params.key] ? params.key : 'film';
+    return [S(`بغير فلتر الصورة لـ ${FILTERS[key].label}`, '.blk.v', async () => {
+      state.clips.forEach((c) => { c.filter = key; });
+      renderClipTools(); draw(state.outTime);
+      return `الفلتر بقى ${FILTERS[key].label} على ${state.clips.length} كليب`;
+    })];
+  }
+
+  if (action === 'speed') {
+    const v = clamp(Number(params.value) || 1.5, 0.25, 4);
+    return [S(`بظبط السرعة على ${v}×`, '.blk.v', async () => {
+      const before = state.outDur;
+      state.clips.forEach((c) => { c.speed = v; });
+      recompute(); renderAll();
+      return `السرعة ${v}× — المدة من ${fmt(before)} لـ ${fmt(state.outDur)}`;
+    })];
+  }
+
+  if (action === 'split') {
+    return [S('بقطع عند المؤشر', '#nlePlayhead', async () => {
+      const n = state.clips.length;
+      splitClip();
+      return state.clips.length > n ? 'الكليب اتقسم اتنين' : 'المؤشر مش جوه كليب';
+    })];
+  }
+
+  if (action === 'effect') {
+    const type = ['flash', 'glitch', 'shake'].includes(params.type) ? params.type : 'flash';
+    return [S(`بحط مؤثر ${type === 'flash' ? 'فلاش' : type === 'glitch' ? 'جليتش' : 'اهتزاز'} عند المؤشر`, '#laneOverlay', async () => {
+      state.effects.push({ id: 'e' + Date.now(), type, t: state.outTime, dur: 0.5 });
+      recompute(); renderAll(); draw(state.outTime);
+      return `مؤثر ${type} اتحط عند ${fmt(state.outTime)}`;
+    })];
+  }
+
+  if (action === 'text') {
+    const txt = (params.text || '').trim();
+    return [S('بكتب النص على الشاشة', '#laneOverlay', async () => {
+      state.texts.push({ id: 't' + Date.now(), text: txt || 'نص جديد', t: state.outTime, dur: 3, pos: 'mid', anim: 'pop' });
+      recompute(); renderAll(); draw(state.outTime);
+      return `نص "${(txt || 'نص جديد').slice(0, 20)}" من ${fmt(state.outTime)}`;
+    })];
+  }
+
+  if (action === 'transition') {
+    const key = TRANS[params.key] ? params.key : 'flash';
+    return [S(`بحط انتقال ${TRANS[key]}`, '.blk.v', async () => {
+      const c = selClip(); if (!c) return 'مفيش كليب';
+      c.transition = key; renderClipTools(); draw(state.outTime);
+      return `الانتقال بقى ${TRANS[key]}`;
+    })];
+  }
+
+  return null;
+}
+
+/* ---- deterministic Arabic parsing ---- */
+function detParse(cmd) {
+  const t = cmd.trim();
+  const has = (re) => re.test(t);
+  const after = (() => {
+    const i = Math.max(t.indexOf(':'), t.indexOf('：'));
+    return i > -1 ? t.slice(i + 1).trim() : '';
+  })();
+
+  if (has(/سكت|سكوت|صمت|صامت|وقفات|وقفة/)) return { action: 'trimSilences' };
+  if (has(/جليتش/)) return { action: 'effect', params: { type: 'glitch' } };
+  if (has(/اهتزاز|شيك/)) return { action: 'effect', params: { type: 'shake' } };
+  if (has(/فلاش/)) return { action: 'effect', params: { type: 'flash' } };
+  if (has(/كابشن|ترجم|على الشاشة|سبتايتل/)) return { action: 'captions', params: { text: after } };
+  if (has(/فلتر|الوان|ألوان|لون|سينمائي|ابيض|أبيض|نيون|دافي|بارد|فيلم/)) {
+    let key = 'film';
+    if (/ابيض|أبيض|بلاك|bw/i.test(t)) key = 'bw';
+    else if (/نيون/.test(t)) key = 'neon';
+    else if (/بارد/.test(t)) key = 'cool';
+    else if (/دافي|دافئ|ساخن/.test(t)) key = 'warm';
+    else if (/سينمائي|فيلم/.test(t)) key = 'film';
+    else if (/بدون|اصلي|أصلي/.test(t)) key = 'none';
+    return { action: 'filter', params: { key } };
+  }
+  const sp = t.match(/(\d+(?:[.,]\d+)?)/);
+  if (has(/سرعة|سرعه|سرّع|سرع|بطّئ|بطئ|اسرع|أسرع|ابطأ|أبطأ/)) {
+    let v = sp ? Number(sp[1].replace(',', '.')) : (/بط|ابطأ|أبطأ/.test(t) ? 0.5 : 1.5);
+    if (v > 6) v = v / 10;
+    return { action: 'speed', params: { value: v } };
+  }
+  if (has(/اقسم|قسّم|قسم|اقطع هنا|قطع هنا|سبليت/)) return { action: 'split' };
+  if (has(/انتقال|ترانزيشن|ترانزيشنز/)) {
+    let key = 'flash';
+    if (/سلايد/.test(t)) key = 'slide';
+    else if (/زوم/.test(t)) key = 'zoom';
+    else if (/ديب|اسود|أسود/.test(t)) key = 'dip';
+    return { action: 'transition', params: { key } };
+  }
+  if (has(/^(نص|عنوان|اكتب)/) && after) return { action: 'text', params: { text: after } };
+  return null;
+}
+
+/* ---- model fallback: only when the deterministic parser has nothing ---- */
+const AG_SYSTEM = `انت مساعد مونتاج. بتحول أمر المستخدم بالعامية المصرية لخطة JSON فقط:
+{"action":"...","params":{...},"say":"جملة قصيرة"}
+الأكشنات المتاحة: trimSilences, captions (params.text), filter (params.key: warm|cool|film|bw|neon|none), speed (params.value), split, effect (params.type: flash|glitch|shake), transition (params.key: flash|slide|zoom|dip), text (params.text).
+لو الأمر مش واضح ارجع {"action":"unknown"}. مفيش أي كلام خارج الـ JSON.`;
+
+async function modelParse(cmd) {
+  try {
+    const raw = await callModel(AG_SYSTEM, `الأمر: ${cmd}`);
+    const plan = parsePlan ? (function () {
+      let s = String(raw).trim().replace(/^```(json)?/i, '').replace(/```$/, '');
+      const a = s.indexOf('{'), b = s.lastIndexOf('}');
+      return a > -1 && b > -1 ? JSON.parse(s.slice(a, b + 1)) : null;
+    })() : null;
+    if (plan && plan.action && plan.action !== 'unknown') return { action: plan.action, params: plan.params || {} };
+  } catch (e) {}
+  return null;
+}
+
+/* ---- runner ---- */
+function agStepRow(label) {
+  const d = document.createElement('div');
+  d.className = 'step';
+  d.innerHTML = `<span class="ic"></span><span class="tx">${label}</span>`;
+  $('#agentSteps').append(d);
+  return d;
+}
+
+async function agRunCommand(cmd) {
+  agLog('› ' + cmd, 'me');
+  AG.undo.push(agSnapshot());
+  if (AG.undo.length > 12) AG.undo.shift();
+
+  let plan = detParse(cmd);
+  if (!plan) {
+    agLog('بفكر في الأمر…');
+    plan = await modelParse(cmd);
+  }
+  if (!plan) {
+    agLog('مش فاهم الأمر ده. اللي بعرفه: اقص السكتات، كابشن، فلتر، سرعة، تقسيم، فلاش/جليتش/اهتزاز، انتقال، نص.', 'err');
+    return;
+  }
+  const steps = buildSteps(plan.action, plan.params);
+  if (!steps) { agLog('الأمر ده لسه مش مدعوم.', 'err'); return; }
+
+  for (const st of steps) {
+    if (AG.stop) { agLog('اتوقف.'); break; }
+    const row = agStepRow(st.label);
+    row.classList.add('run');
+    const target = typeof st.target === 'string' ? document.querySelector(st.target) : st.target;
+    await agMoveTo(target);
+    await agTap();
+    let res = '';
+    try { res = await st.run(); row.classList.add('done'); }
+    catch (e) { row.classList.add('fail'); res = 'فشل: ' + (e.message || ''); }
+    if (res) {
+      const tx = row.querySelector('.tx');
+      tx.textContent = st.label + ' — ' + res;
+    }
+    await sleep(120);
+  }
+  agHideCursor();
+  state.outTime = clamp(state.outTime, 0, state.outDur);
+  draw(state.outTime);
+}
+
+async function agRunAll(text) {
+  if (AG.running) return;
+  const cmds = String(text).split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  if (!cmds.length) return;
+  AG.running = true; AG.stop = false;
+  $('#agentSteps').innerHTML = '';
+  $('#runCmd').disabled = true;
+  for (const c of cmds) {
+    if (AG.stop) break;
+    await agRunCommand(c);
+  }
+  AG.running = false;
+  $('#runCmd').disabled = false;
+  $('#cmd').value = '';
+}
+
+$('#runCmd') && $('#runCmd').addEventListener('click', () => agRunAll($('#cmd').value));
+$('#stopCmd') && $('#stopCmd').addEventListener('click', () => { AG.stop = true; agLog('هوقف بعد الخطوة الحالية.', 'err'); });
+$('#undoCmd') && $('#undoCmd').addEventListener('click', () => {
+  if (!AG.undo.length) { agLog('مفيش حاجة أتراجع عنها.', 'err'); return; }
+  agRestore(AG.undo.pop());
+  agLog('رجعت لآخر حالة قبل الأمر الأخير.');
+});
+$$('#cmdChips .chip[data-cmd]').forEach((c) => c.addEventListener('click', () => {
+  const box = $('#cmd');
+  box.value = box.value ? box.value + '\n' + c.dataset.cmd : c.dataset.cmd;
+}));
 
 /* ---------------- NLE timeline ---------------- */
 const TL = { pps: 60, playX: 60, drag: null, suppress: false };
