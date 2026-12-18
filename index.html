@@ -377,6 +377,7 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
     <section class="panel hidden" id="aiPanel">
       <h2><span class="tag">AI</span> المخرج الذكي</h2>
       <div class="sub">اكتب فكرتك بالعامية. الموديل يرجّع خطة مونتاج كاملة: هوك، كابشنز، ستايل، ألوان وزوم.</div>
+      <div class="status" id="keyHint"></div>
       <textarea id="brief" placeholder="مثال: فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي"></textarea>
       <div class="chips" id="chips">
         <button class="chip" data-fill="تريند سريع، كابشن أصفر كبير، إيقاع سريع">تريند سريع</button>
@@ -1147,6 +1148,19 @@ function retime(lines) {
 }
 
 function cfg() { try { return JSON.parse(localStorage.getItem('tc_cfg') || '{}'); } catch (e) { return {}; } }
+
+function updateKeyHint() {
+  const el = $('#keyHint');
+  if (!el) return;
+  const c = cfg();
+  if (c.key && (c.provider === 'groq' || c.provider === 'custom')) {
+    el.innerHTML = 'المفتاح متسجل ✓ — المخرج الذكي جاهز.';
+    el.className = 'status ok';
+  } else {
+    el.innerHTML = 'المخرج الذكي محتاج مفتاح مجاني: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (Groq، من غير كارت) — بعدين الصقه في ⚙. من غير مفتاح بيشتغل المخرج المحلي بس.';
+    el.className = 'status err';
+  }
+}
 async function post(url, body, headers) {
   const res = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {}), body: JSON.stringify(body) });
   const text = await res.text();
@@ -1205,6 +1219,7 @@ function explain(err) {
   if (err.status === 401 || err.status === 403) return 'المفتاح مرفوض. افتح ⚙ والصق مفتاح Groq صحيح من console.groq.com/keys.';
   if (err.status === 429) return 'وصلت لحد الطلبات المجاني دلوقتي. استنى دقيقة وجرب تاني.';
   if (err.status === 404) return 'الموديل مش متاح على حسابك — من ⚙ غيّر الموديل.';
+  if (err.status === 400 && /model|alias/i.test(err.message || '')) return 'الموديل المجاني مش شغال دلوقتي. حط مفتاح Groq من ⚙ (مجاني، دقيقة واحدة) والمخرج بيشتغل على طول.';
   if (err.status === 400) return 'الطلب اترفض (' + (err.message || '') + '). جرب موديل تاني من ⚙.';
   if (err.status === 402) return 'الموديل المجاني من غير مفتاح مشغول. حط مفتاح Groq من ⚙ وبيشتغل على طول.';
   if (err.status === 503) return 'خدمة الموديل المجاني واقعة دلوقتي. حط مفتاح Groq من ⚙.';
@@ -1417,6 +1432,7 @@ $('#dlgSave') && $('#dlgSave').addEventListener('click', () => {
     }));
   } catch (e) {}
   dlg.close();
+  updateKeyHint();
   setStatus($('#aiStatus'), key ? 'المفتاح اتحفظ. المخرج الذكي جاهز.' : 'اتحفظ. من غير مفتاح، الموديل المجاني بس.', key ? 'ok' : '');
 });
 
@@ -1466,6 +1482,7 @@ function buildChips() {
   });
 }
 buildChips();
+updateKeyHint();
 // rebind dynamic chip handlers after build
 function bindChips() {
   $$('#speedChips .chip').forEach((b) => b.onclick = () => { const c = selClip(); if (!c) return; c.speed = Number(b.dataset.speed); recompute(); renderAll(); draw(state.outTime); });
