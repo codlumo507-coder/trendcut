@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrendCut — مونتاج تريند بالذكاء الاصطناعي</title>
+<meta name="description" content="ارفع الفيديو، اكتب فكرتك، والتطبيق يعمل المونتاج: كابشن كلمة بكلمة، قطع السكتات، ألوان، وزوم. من غير تسجيل ومن غير سيرفر.">
+<meta name="theme-color" content="#0B0B0C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B0B0C;
+  --panel:#141416;
+  --panel-2:#1B1B1F;
+  --line:#2A2A30;
+  --cream:#F5F1E6;
+  --yellow:#FFD54A;
+  --red:#FF4B3E;
+  --lime:#B8FF3C;
+  --muted:#9A9AA3;
+  --radius:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(255,213,74,.10), transparent 60%),
+    radial-gradient(90% 50% at 0% 10%, rgba(255,75,62,.08), transparent 60%),
+    var(--ink);
+  color:var(--cream);
+  font-family:Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  min-height:100vh;
+  padding-bottom:40px;
+}
+h1,h2,h3{font-family:Lalezar,Cairo,sans-serif;font-weight:400;margin:0;line-height:1.15}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:16px}
+
+/* ---------- top bar ---------- */
+.bar{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 16px 12px;
+  position:relative;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#101012,#0B0B0C);
+}
+.bar::after{
+  content:"";position:absolute;left:0;right:0;bottom:-5px;height:4px;
+  background-image:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 22px);
+  opacity:.7;
+}
+.brand{display:flex;align-items:center;gap:9px}
+.mark{
+  width:30px;height:30px;border-radius:9px;background:var(--yellow);
+  display:grid;place-items:center;color:#0B0B0C;font-family:Lalezar,Cairo;
+  font-size:19px;transform:rotate(-6deg);box-shadow:2px 2px 0 #000;flex:none;
+}
+.brand b{font-family:Lalezar,Cairo;font-weight:400;font-size:20px;letter-spacing:.2px}
+.brand span{font-size:11px;color:var(--muted);display:block;margin-top:-3px}
+.beta{
+  font-size:10px;background:var(--red);color:#fff;padding:2px 7px;border-radius:99px;
+  transform:rotate(3deg);font-weight:700;letter-spacing:.5px;
+}
+.bar .grow{flex:1}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;background:var(--panel-2);
+  border:1px solid var(--line);display:grid;place-items:center;font-size:16px;
+}
+.icon-btn:active{transform:scale(.96)}
+
+/* ---------- layout ---------- */
+main{max-width:1040px;margin:0 auto;padding:16px}
+@media(min-width:860px){
+  main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
+  .col-stage{position:sticky;top:16px}
+}
+.stack{display:flex;flex-direction:column;gap:14px}
+.col-stage .stack{gap:12px}
+
+/* ---------- hero / dropzone ---------- */
+.hero{padding:18px 4px 4px}
+.hero h1{font-size:clamp(30px,8.6vw,46px);letter-spacing:.2px}
+.hero h1 em{font-style:normal;color:var(--yellow)}
+.hero p{color:var(--muted);margin:8px 0 0;font-size:14.5px;max-width:46ch}
+.drop{
+  margin-top:16px;border:2px dashed #3A3A42;border-radius:24px;
+  padding:26px 18px;text-align:center;background:
+    repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0 12px,transparent 12px 24px),var(--panel);
+  transition:border-color .15s,background .15s;
+}
+.drop.over{border-color:var(--yellow);background:#1a1710}
+.drop .big{font-family:Lalezar,Cairo;font-size:22px;margin-bottom:6px}
+.drop .hint{color:var(--muted);font-size:13px}
+.drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+
+.btn{
+  border:2px solid #000;border-radius:14px;padding:12px 18px;font-weight:700;
+  background:var(--panel-2);color:var(--cream);box-shadow:3px 3px 0 #000;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.primary{background:var(--yellow);color:#0B0B0C}
+.btn.cream{background:var(--cream);color:#0B0B0C}
+.btn.ghost{background:transparent;box-shadow:none;border-color:var(--line);color:var(--muted);font-weight:400}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ---------- stage ---------- */
+.stage-wrap{position:relative}
+.stage{
+  position:relative;width:min(100%, calc(58vh * 9 / 16));aspect-ratio:9/16;margin:0 auto;
+  background:#000;border-radius:22px;overflow:hidden;border:2px solid #000;
+  box-shadow:0 0 0 1px var(--line), 0 18px 40px rgba(0,0,0,.55);
+}
+.stage canvas{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.corner{position:absolute;width:16px;height:16px;border:2px solid rgba(255,213,74,.85);z-index:3}
+.corner.tl{top:10px;left:10px;border-right:0;border-bottom:0}
+.corner.tr{top:10px;right:10px;border-left:0;border-bottom:0}
+.corner.bl{bottom:10px;left:10px;border-right:0;border-top:0}
+.corner.br{bottom:10px;right:10px;border-left:0;border-top:0}
+.rec{
+  position:absolute;top:12px;right:50%;transform:translateX(50%);
+  display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:1px;
+  color:#fff;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:99px;z-index:3;
+  backdrop-filter:blur(4px);
+}
+.rec i{width:7px;height:7px;border-radius:50%;background:var(--red);display:block}
+.stage-empty{
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  color:#5C5C66;font-size:13px;padding:20px;z-index:2;
+}
+.stage-empty b{display:block;font-family:Lalezar,Cairo;font-size:20px;color:#7C7C88;margin-bottom:4px}
+
+/* ---------- transport ---------- */
+.transport{display:flex;align-items:center;gap:12px;padding:2px 2px}
+.play{
+  width:54px;height:54px;border-radius:50%;background:var(--cream);color:#0B0B0C;
+  border:2px solid #000;box-shadow:3px 3px 0 #000;display:grid;place-items:center;
+  font-size:20px;flex:none;
+}
+.play:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.scrub{flex:1;min-width:0;direction:ltr}
+.scrub input[type=range]{
+  width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;
+  background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) var(--p,0%),#2A2A30 var(--p,0%));
+  outline:none;
+}
+.scrub input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--cream);
+  border:2px solid #000;box-shadow:1px 1px 0 #000;
+}
+.scrub .time{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;direction:ltr}
+
+/* ---------- panels ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.panel h2{font-size:18px;display:flex;align-items:center;gap:8px}
+.panel h2 .num{
+  font-family:Cairo;font-size:11px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--muted);border-radius:99px;padding:1px 8px;font-weight:700;
+}
+.panel .sub{color:var(--muted);font-size:12.5px;margin:6px 0 12px}
+.tag{
+  display:inline-block;font-size:10.5px;background:var(--yellow);color:#0B0B0C;
+  padding:1px 8px;border-radius:99px;font-weight:700;transform:rotate(-1.5deg);
+}
+
+/* analysis chips */
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stat{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
+  padding:7px 11px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;
+}
+.stat b{color:var(--cream);font-size:13px}
+.stat .dot{width:7px;height:7px;border-radius:50%;background:var(--lime)}
+
+/* brief */
+textarea#brief{
+  width:100%;min-height:86px;resize:vertical;background:#0E0E10;color:var(--cream);
+  border:1px solid var(--line);border-radius:14px;padding:12px;line-height:1.6;
+}
+textarea#brief:focus{outline:2px solid var(--yellow);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.chip{
+  border:1px solid var(--line);background:var(--panel-2);border-radius:99px;
+  padding:7px 12px;font-size:12.5px;color:#C9C9D2;
+}
+.chip.on{background:var(--yellow);color:#0B0B0C;border-color:#000;font-weight:700}
+.status{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px}
+.status.err{color:var(--red)}
+.status.ok{color:var(--lime)}
+
+/* captions editor */
+.caps{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;padding-inline-end:2px}
+.cap{
+  display:flex;gap:10px;align-items:flex-start;background:var(--panel-2);
+  border:1px solid var(--line);border-radius:12px;padding:8px 10px;
+}
+.cap time{font-size:11px;color:var(--yellow);font-variant-numeric:tabular-nums;padding-top:3px;flex:none;min-width:38px}
+.cap input{
+  flex:1;min-width:0;background:transparent;border:0;color:var(--cream);padding:2px 0;
+  font-size:14px;
+}
+.cap input:focus{outline:none;border-bottom:1px solid var(--yellow)}
+.cap button{background:transparent;border:0;color:#5C5C66;font-size:15px;padding:0 2px}
+
+/* presets */
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.preset{
+  border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;
+  background:var(--panel-2);font-size:11.5px;color:var(--muted);line-height:1.25;
+}
+.preset .sw{height:26px;border-radius:9px;margin-bottom:6px;border:1px solid rgba(0,0,0,.4)}
+.preset.on{border-color:var(--yellow);color:var(--cream)}
+.preset.on .sw{box-shadow:0 0 0 2px var(--yellow) inset}
+
+.rowline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.rowline:first-of-type{border-top:0}
+.rowline .lbl{font-size:13.5px}
+.rowline .lbl small{display:block;color:var(--muted);font-size:11.5px;font-weight:400}
+.switch{width:46px;height:26px;border-radius:99px;background:#2A2A30;border:1px solid #000;position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:var(--cream);transition:transform .15s}
+.switch.on{background:var(--lime)}
+.switch.on::after{transform:translateX(-20px)}
+
+/* export */
+.export-out{display:none;margin-top:12px}
+.export-out.show{display:block}
+.export-out video{width:100%;border-radius:14px;border:1px solid var(--line);background:#000}
+.progress{height:6px;background:#2A2A30;border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+.progress.show{display:block}
+.progress i{display:block;height:100%;width:0;background:var(--yellow);transition:width .2s}
+
+/* footer */
+footer{max-width:1040px;margin:18px auto 0;padding:0 16px;color:#5C5C66;font-size:11.5px;text-align:center}
+
+/* dialog */
+dialog{
+  border:1px solid var(--line);background:var(--panel);color:var(--cream);border-radius:18px;
+  padding:18px;width:min(92vw,420px);
+}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog h3{font-size:18px;margin-bottom:6px}
+dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+dialog input,dialog select{width:100%;background:#0E0E10;border:1px solid var(--line);color:var(--cream);border-radius:10px;padding:10px}
+dialog .hint{font-size:11.5px;color:var(--muted);margin-top:10px}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <div class="mark">T</div>
+    <div>
+      <b>TrendCut</b>
+      <span>مونتاج تريند · ويب</span>
+    </div>
+  </div>
+  <span class="beta">BETA</span>
+  <div class="grow"></div>
+  <button class="icon-btn" id="settingsBtn" title="إعدادات الموديل" aria-label="إعدادات الموديل">⚙</button>
+</header>
+
+<main>
+  <div class="col-stage">
+    <div class="stack">
+      <section class="hero" id="hero">
+        <h1>مونتاج تريند <em>في دقيقة</em>، من غير كاب كات.</h1>
+        <p>ارفع الفيديو، اكتب فكرتك بالعربي، والتطبيق يقطّع السكتات، يحط كابشن كلمة بكلمة، يظبط الألوان ويعمل الزوم. كله جوه المتصفح.</p>
+
+        <div class="drop" id="drop">
+          <div class="big">اسحب الفيديو هنا</div>
+          <div class="hint">أو اختاره من تليفونك — MP4 / MOV / WEBM</div>
+          <div class="row">
+            <button class="btn primary" id="pickBtn">اختار فيديو</button>
+            <button class="btn ghost" id="demoBtn">جرّب بفيديو تجريبي</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-wrap hidden" id="stageWrap">
+        <div class="stage" id="stage">
+          <canvas id="cv" width="720" height="1280"></canvas>
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="rec"><i></i><span id="recLabel">معاينة</span></div>
+          <div class="stage-empty" id="stageEmpty"><div><b>الفيديو جاهز</b>دوس ▶ عشان تشوف المونتاج</div></div>
+        </div>
+
+        <div class="transport">
+          <button class="play" id="playBtn" aria-label="تشغيل">▶</button>
+          <div class="scrub">
+            <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="شريط الوقت">
+            <div class="time"><span id="tNow">0:00</span><span id="tAll">0:00</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="stack" id="workCol">
+
+    <section class="panel hidden" id="analysisPanel">
+      <h2><span class="tag">تحليل</span> اللي لقيته في الفيديو</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="panel hidden" id="aiPanel">
+      <h2><span class="tag">AI</span> المخرج الذكي</h2>
+      <div class="sub">اكتب فكرتك بالعامية. الموديل يرجّع خطة مونتاج كاملة: هوك، كابشنز، ستايل، ألوان وزوم.</div>
+      <textarea id="brief" placeholder="مثال: فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي"></textarea>
+      <div class="chips" id="chips">
+        <button class="chip" data-fill="تريند سريع، كابشن أصفر كبير، إيقاع سريع">تريند سريع</button>
+        <button class="chip" data-fill="فيديو هادي وسينمائي، كابشن أبيض نضيف، ألوان دافية">سينمائي</button>
+        <button class="chip" data-fill="ريلز تعليمي، النقط المهمة تظهر على الشاشة، كابشن أبيض بولد">تعليمي</button>
+        <button class="chip" data-fill="إعلان قصير لمطعم، هوك قوي في الأول، ألوان دافية وشهية">إعلان مطعم</button>
+      </div>
+      <button class="btn primary wide" id="aiBtn">اعمل خطة المونتاج</button>
+      <div class="status" id="aiStatus"></div>
+    </section>
+
+    <section class="panel hidden" id="capsPanel">
+      <h2><span class="tag">كابشن</span> النص على الشاشة</h2>
+      <div class="sub">اضغط على أي سطر تعدّله. الترتيب والتوقيت بيتظبطوا لوحدهم.</div>
+      <div class="caps" id="caps"></div>
+      <button class="btn ghost wide" id="addCapBtn" style="margin-top:10px">+ زوّد سطر</button>
+    </section>
+
+    <section class="panel hidden" id="stylePanel">
+      <h2><span class="tag">ستايل</span> شكل المونتاج</h2>
+      <div class="sub">4 ستايلات تريند، وتقدر تعدّل الكابشن واللون.</div>
+      <div class="presets" id="presets">
+        <button class="preset" data-preset="yellow"><div class="sw" style="background:linear-gradient(135deg,#FFD54A,#FF8A00)"></div>أصفر تريند</button>
+        <button class="preset" data-preset="white"><div class="sw" style="background:linear-gradient(135deg,#FFFFFF,#BFC6D1)"></div>أبيض نضيف</button>
+        <button class="preset" data-preset="red"><div class="sw" style="background:linear-gradient(135deg,#FF4B3E,#8A1B12)"></div>أحمر بولد</button>
+        <button class="preset" data-preset="lime"><div class="sw" style="background:linear-gradient(135deg,#B8FF3C,#1F8A2E)"></div>ليمون</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="rowline">
+          <div class="lbl">حجم الخط<small>الكابشن يكبر ويصغر</small></div>
+          <input type="range" id="sizeRange" min="70" max="140" value="100" style="width:44%">
+        </div>
+        <div class="rowline">
+          <div class="lbl">قطع السكتات<small>يشيل الوقفات الصامتة</small></div>
+          <div class="switch on" id="trimSw"></div>
+        </div>
+        <div class="rowline">
+          <div class="lbl">زوم على الكلام<small>بوش إن في اللحظات المهمة</small></div>
+          <div class="switch on" id="zoomSw"></div>
+        </div>
+        <div class="rowline">
+          <div class="lbl">لون الصورة<small>دافي / بارد / أصلي</small></div>
+          <div class="chips" id="gradeChips" style="margin:0">
+            <button class="chip on" data-grade="warm">دافي</button>
+            <button class="chip" data-grade="cool">بارد</button>
+            <button class="chip" data-grade="none">أصلي</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="exportPanel">
+      <h2><span class="tag">تصدير</span> نزّل الفيديو</h2>
+      <div class="sub">بيسجّل اللي شايفه بالظبط: الكابشن، الألوان، الزوم. MP4/WEBM من غير سيرفر.</div>
+      <button class="btn cream wide" id="exportBtn">ابدأ التصدير</button>
+      <div class="progress" id="progress"><i></i></div>
+      <div class="status" id="exportStatus"></div>
+      <div class="export-out" id="exportOut">
+        <video id="outVideo" controls playsinline></video>
+        <a class="btn primary wide" id="dlBtn" download="trendcut.webm" style="margin-top:10px">نزّل الملف</a>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="howPanel">
+      <h2>إيه اللي بيحصل بالظبط</h2>
+      <div class="sub" style="margin-bottom:0">
+        كل حاجة بتشتغل جوه المتصفح: تحليل الصوت للسكتات، تحليل الفريمات للمشاهد، والرسم على الكانفس.
+        الموديل المجاني بيكتب خطة المونتاج بس، والفيديو نفسه ما بيطلعش من جهازك.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  TrendCut — نسخة ويب تجريبية · مفيش تسجيل ومفيش رفع لأي سيرفر
+</footer>
+
+<input type="file" id="fileInput" accept="video/*" class="sr">
+<video id="srcVideo" playsinline crossorigin="anonymous" class="sr"></video>
+
+<dialog id="settingsDlg">
+  <h3>إعدادات الموديل</h3>
+  <div class="sub" style="color:var(--muted);font-size:12.5px">الافتراضي مجاني ومن غير مفتاح. لو عندك مفتاح مجاني من GLM أو DeepSeek أو Qwen تقدر تحطه هنا — بيتحفظ على جهازك بس.</div>
+  <label>المزوّد</label>
+  <select id="providerSel">
+    <option value="free">مجاني بدون مفتاح (Pollinations · GPT-6 Luna)</option>
+    <option value="free2">مجاني بدون مفتاح (llm7 · gpt-oss 20B)</option>
+    <option value="custom">مفتاح خاص (OpenAI-compatible)</option>
+  </select>
+  <div id="customBox" class="hidden">
+    <label>Base URL</label>
+    <input id="baseUrl" placeholder="https://api.z.ai/api/paas/v4" value="https://api.z.ai/api/paas/v4">
+    <label>Model</label>
+    <input id="modelName" placeholder="glm-4.6-flash" value="glm-4.6-flash">
+    <label>API Key</label>
+    <input id="apiKey" type="password" placeholder="...">
+  </div>
+  <div class="hint">المفتاح بيتحفظ في المتصفح بس، ومش بيتبعت لأي حد غير المزوّد اللي انت اختارته.</div>
+  <div class="actions">
+    <button class="btn ghost" id="dlgCancel">إلغاء</button>
+    <button class="btn primary" id="dlgSave">حفظ</button>
+  </div>
+</dialog>
+
+<script>
+/* TrendCut — browser-only AI trend editor */
+(() => {
+'use strict';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+const cv = $('#cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const video = $('#srcVideo');
+const fileInput = $('#fileInput');
+
+const PRESETS = {
+  yellow: { accent: '#FFD54A', text: '#FFFFFF', bg: 'rgba(0,0,0,.58)', glow: '#FFD54A' },
+  white:  { accent: '#FFFFFF', text: '#FFFFFF', bg: 'rgba(0,0,0,.42)', glow: '#FFFFFF' },
+  red:    { accent: '#FF4B3E', text: '#FFFFFF', bg: 'rgba(10,0,0,.62)', glow: '#FF4B3E' },
+  lime:   { accent: '#B8FF3C', text: '#FFFFFF', bg: 'rgba(0,8,0,.58)', glow: '#B8FF3C' }
+};
+
+const state = {
+  src: null, name: '', duration: 0, vw: 0, vh: 0,
+  silences: [], scenes: 0,
+  segments: [{ s: 0, e: 0 }], outDur: 0,
+  captions: [], hook: '', hookUntil: 2.8,
+  preset: 'yellow', grade: 'warm', trim: true, zoom: true, sizeMult: 1,
+  playing: false, outTime: 0, lastPlanKey: '', lastPlanAt: 0, lastPlan: null,
+  exporting: false, recorder: null, chunks: []
+};
+
+/* ---------------- helpers ---------------- */
+const fmt = (t) => {
+  t = Math.max(0, t || 0);
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const arNum = (n) => String(n);
+
+function setStatus(el, text, kind) {
+  el.textContent = text || '';
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+/* ---------------- loading a clip ---------------- */
+async function loadSource(src, name, isFile) {
+  state.src = src;
+  state.name = name || 'clip';
+  video.src = src;
+  video.muted = false;
+  video.playsInline = true;
+  await new Promise((res, rej) => {
+    if (video.readyState >= 1) return res();
+    video.onloadedmetadata = res;
+    video.onerror = () => rej(new Error('مش قادر أقرا الفيديو ده'));
+  });
+  state.duration = video.duration || 0;
+  state.vw = video.videoWidth || 720;
+  state.vh = video.videoHeight || 1280;
+
+  state.captions = [];
+  state.hook = '';
+  state.silences = [];
+  state.scenes = 0;
+  state.segments = [{ s: 0, e: state.duration }];
+  state.outDur = state.duration;
+  state.outTime = 0;
+
+  $('#hero').classList.add('hidden');
+  ['stageWrap', 'analysisPanel', 'aiPanel', 'capsPanel', 'stylePanel', 'exportPanel', 'howPanel']
+    .forEach((id) => $('#' + id).classList.remove('hidden'));
+  $('#stageEmpty').style.display = 'none';
+
+  $('#tAll').textContent = fmt(state.duration);
+  renderStats();
+  renderCaps();
+  renderPresets();
+  requestAnimationFrame(tick);
+
+  if (isFile) analyseFile(isFile);
+  else if (state.src && /demo\.mp4$/.test(state.src)) {
+    fetch(state.src).then((r) => r.blob()).then((b) => analyseFile(new File([b], 'demo.mp4', { type: b.type })));
+  } else renderStats();
+
+  // a usable plan immediately, before the AI is asked
+  applyPlan(localPlan(''), { silent: true });
+}
+
+$('#pickBtn').addEventListener('click', () => fileInput.click());
+$('#demoBtn').addEventListener('click', () => loadSource('demo.mp4', 'demo.mp4', null));
+fileInput.addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  loadSource(URL.createObjectURL(f), f.name, f);
+});
+
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.add('over');
+}));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.remove('over');
+}));
+drop.addEventListener('drop', (e) => {
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadSource(URL.createObjectURL(f), f.name, f);
+});
+
+/* ---------------- analysis ---------------- */
+async function analyseFile(file) {
+  // 1. silences from the audio track
+  try {
+    const buf = await file.arrayBuffer();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    const audio = await ac.decodeAudioData(buf);
+    const data = audio.getChannelData(0);
+    const sr = audio.sampleRate;
+    const win = Math.max(1, Math.floor(sr * 0.05));
+    const frames = Math.floor(data.length / win);
+    const rms = new Float32Array(frames);
+    let peak = 0;
+    for (let i = 0; i < frames; i++) {
+      let sum = 0;
+      const off = i * win;
+      for (let j = 0; j < win; j++) { const v = data[off + j]; sum += v * v; }
+      const r = Math.sqrt(sum / win);
+      rms[i] = r;
+      if (r > peak) peak = r;
+    }
+    const thr = Math.max(peak * 0.075, 0.0035);
+    const minRun = Math.round(0.42 / 0.05);
+    const found = [];
+    let run = 0, start = 0;
+    for (let i = 0; i < frames; i++) {
+      if (rms[i] < thr) { if (run === 0) start = i; run++; }
+      else {
+        if (run >= minRun) found.push({ s: start * 0.05, e: i * 0.05 });
+        run = 0;
+      }
+    }
+    if (run >= minRun) found.push({ s: start * 0.05, e: frames * 0.05 });
+    // ignore leading/trailing trims shorter than a beat
+    state.silences = found.filter((x) => x.e - x.s >= 0.42 && x.s > 0.12 && x.e < state.duration - 0.12);
+    ac.close && ac.close();
+  } catch (err) {
+    state.silences = [];
+  }
+
+  // 2. scene changes by sampling frames
+  try {
+    state.scenes = await countScenes(file);
+  } catch (err) { state.scenes = 0; }
+
+  buildSegments();
+  renderStats();
+  retime();
+  renderCaps();
+  draw(state.outTime);
+}
+
+async function countScenes() {
+  const tmp = document.createElement('video');
+  tmp.src = state.src; tmp.muted = true; tmp.playsInline = true;
+  await new Promise((res) => { tmp.onloadeddata = res; setTimeout(res, 4000); });
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  const step = Math.max(0.35, state.duration / 36);
+  let prev = null, cuts = 0;
+  for (let t = 0; t < state.duration; t += step) {
+    await new Promise((res) => {
+      tmp.onseeked = res;
+      tmp.currentTime = Math.min(t, state.duration - 0.05);
+      setTimeout(res, 400);
+    });
+    x.drawImage(tmp, 0, 0, 64, 64);
+    const d = x.getImageData(0, 0, 64, 64).data;
+    if (prev) {
+      let diff = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        diff += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]);
+      }
+      diff /= (d.length / 4) * 3;
+      if (diff > 36) cuts++;
+    }
+    prev = d;
+  }
+  tmp.removeAttribute('src');
+  return cuts + 1;
+}
+
+function buildSegments() {
+  if (!state.trim || !state.silences.length) {
+    state.segments = [{ s: 0, e: state.duration }];
+  } else {
+    const segs = [];
+    let cursor = 0;
+    for (const sil of state.silences) {
+      if (sil.s > cursor + 0.12) segs.push({ s: cursor, e: sil.s });
+      cursor = sil.e;
+    }
+    if (cursor < state.duration - 0.12) segs.push({ s: cursor, e: state.duration });
+    state.segments = segs.length ? segs : [{ s: 0, e: state.duration }];
+  }
+  state.outDur = state.segments.reduce((a, g) => a + (g.e - g.s), 0);
+  $('#tAll').textContent = fmt(state.outDur);
+}
+
+function renderStats() {
+  const el = $('#stats');
+  const kept = state.silences.length && state.trim
+    ? state.duration - state.silences.reduce((a, s) => a + (s.e - s.s), 0)
+    : state.duration;
+  el.innerHTML = `
+    <div class="stat"><span class="dot"></span>المدة <b>${fmt(state.duration)}</b></div>
+    <div class="stat"><span class="dot"></span>سكتات <b>${arNum(state.silences.length)}</b></div>
+    <div class="stat"><span class="dot"></span>مشاهد <b>${arNum(Math.max(1, state.scenes))}</b></div>
+    <div class="stat"><span class="dot"></span>بعد القطع <b>${fmt(kept)}</b></div>
+    <div class="stat">${state.vw}×${state.vh}</div>`;
+}
+
+/* ---------------- time mapping ---------------- */
+function sourceForOut(ot) {
+  let acc = 0;
+  for (const g of state.segments) {
+    const d = g.e - g.s;
+    if (ot < acc + d) return g.s + (ot - acc);
+    acc += d;
+  }
+  const last = state.segments[state.segments.length - 1];
+  return last ? last.e : 0;
+}
+function outForSource(st) {
+  let acc = 0;
+  for (const g of state.segments) {
+    if (st < g.s) return acc;
+    if (st <= g.e) return acc + (st - g.s);
+    acc += g.e - g.s;
+  }
+  return acc;
+}
+
+/* ---------------- playback ---------------- */
+$('#playBtn').addEventListener('click', () => (state.playing ? pause() : play()));
+
+function play() {
+  if (!state.src || state.exporting) return;
+  if (state.outTime >= state.outDur - 0.05) state.outTime = 0;
+  const st = sourceForOut(state.outTime);
+  if (Math.abs(video.currentTime - st) > 0.25) video.currentTime = st;
+  video.muted = false;
+  video.play().catch(() => {});
+  state.playing = true;
+  $('#playBtn').textContent = '❚❚';
+  $('#stageEmpty').style.display = 'none';
+}
+function pause() {
+  state.playing = false;
+  video.pause();
+  $('#playBtn').textContent = '▶';
+}
+
+video.addEventListener('ended', () => {
+  if (state.recorder && state.recorder.state === 'recording') {
+    setTimeout(() => state.recorder.stop(), 300);
+  }
+  pause();
+});
+
+const scrub = $('#scrub');
+scrub.addEventListener('input', () => {
+  const ot = (scrub.value / 1000) * state.outDur;
+  state.outTime = ot;
+  video.currentTime = sourceForOut(ot);
+  if (!state.playing) draw(ot);
+});
+
+let raf = 0;
+function tick() {
+  raf = requestAnimationFrame(tick);
+  if (state.playing) {
+    const st = video.currentTime;
+    const g = state.segments.find((seg) => st >= seg.s - 0.05 && st < seg.e);
+    if (!g) {
+      const next = state.segments.find((seg) => seg.s > st - 0.02);
+      if (next) video.currentTime = next.s;
+      else { pause(); return; }
+    }
+    state.outTime = outForSource(video.currentTime);
+    if (state.outTime >= state.outDur - 0.03) {
+      if (state.recorder && state.recorder.state === 'recording') state.recorder.stop();
+      pause();
+      state.outTime = state.outDur;
+    }
+    scrub.value = Math.round((state.outTime / (state.outDur || 1)) * 1000);
+    scrub.style.setProperty('--p', (state.outTime / (state.outDur || 1)) * 100 + '%');
+    $('#tNow').textContent = fmt(state.outTime);
+  }
+  draw(state.outTime);
+}
+
+/* ---------------- drawing ---------------- */
+const supportsFilter = (() => {
+  try { const c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(1px)'; return c.filter !== 'none'; }
+  catch (e) { return false; }
+})();
+
+function zoomAt(t) {
+  if (!state.zoom) return 1;
+  const cap = activeCaption(t);
+  if (!cap) return 1;
+  const p = (t - cap.start) / Math.max(0.2, cap.end - cap.start);
+  const pulse = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
+  return 1 + 0.075 * pulse;
+}
+
+function activeCaption(t) {
+  for (const c of state.captions) if (t >= c.start && t < c.end) return c;
+  return null;
+}
+
+function draw(t) {
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+
+  // backdrop
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#141416'); bg.addColorStop(1, '#0B0B0C');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  if (video.videoWidth) {
+    const z = zoomAt(t);
+    const base = Math.max(W / video.videoWidth, H / video.videoHeight);
+    const dw = video.videoWidth * base * z;
+    const dh = video.videoHeight * base * z;
+    if (supportsFilter) {
+      ctx.filter = state.grade === 'warm'
+        ? 'saturate(1.16) contrast(1.07) sepia(.09) brightness(1.02)'
+        : state.grade === 'cool'
+          ? 'saturate(1.04) contrast(1.1) hue-rotate(-6deg) brightness(.97)'
+          : 'none';
+    }
+    try { ctx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) {}
+    if (supportsFilter) ctx.filter = 'none';
+  }
+
+  // grade tint + vignette
+  if (state.grade === 'warm') { ctx.fillStyle = 'rgba(255,150,40,.09)'; ctx.globalCompositeOperation = 'soft-light'; ctx.fillRect(0, 0, W, H); }
+  if (state.grade === 'cool') { ctx.fillStyle = 'rgba(40,120,255,.12)'; ctx.globalCompositeOperation = 'soft-light'; ctx.fillRect(0, 0, W, H); }
+  ctx.globalCompositeOperation = 'source-over';
+  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.42)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  drawHook(t);
+  drawCaption(t);
+  drawProgress(t);
+  drawMark();
+
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawHook(t) {
+  if (!state.hook || t > state.hookUntil) return;
+  const p = clamp(t / 0.35, 0, 1);
+  const size = Math.round(52 * (state.sizeMult * 0.9 + 0.1));
+  ctx.save();
+  ctx.globalAlpha = p;
+  ctx.font = `${size}px Lalezar, Cairo, sans-serif`;
+  const lines = wrap(state.hook, W * 0.78, ctx);
+  const lh = size * 1.25;
+  const boxW = Math.min(W * 0.86, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 56);
+  const boxH = lines.length * lh + 34;
+  const x = (W - boxW) / 2, y = H * 0.115;
+  ctx.translate(W / 2, y + boxH / 2);
+  ctx.rotate(-0.025);
+  ctx.translate(-W / 2, -(y + boxH / 2));
+  ctx.fillStyle = '#F5F1E6';
+  roundRect(x, y, boxW, boxH, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#0B0B0C';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, y + 17 + lh * (i + 0.5)));
+  ctx.restore();
+}
+
+function wrap(text, maxW, c) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = []; let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 4);
+}
+
+function drawCaption(t) {
+  const cap = activeCaption(t);
+  if (!cap || !cap.text.trim()) return;
+  const P = PRESETS[state.preset] || PRESETS.yellow;
+  const size = Math.round(62 * state.sizeMult);
+  const font = `900 ${size}px Cairo, sans-serif`;
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  const maxW = W * 0.82;
+  const words = cap.text.trim().split(/\s+/);
+  const lines = [];
+  let line = [], lineW = 0;
+  const space = ctx.measureText(' ').width;
+  for (const w of words) {
+    const ww = ctx.measureText(w).width;
+    if (line.length && lineW + space + ww > maxW) { lines.push({ words: line, width: lineW }); line = [w]; lineW = ww; }
+    else { lineW += (line.length ? space : 0) + ww; line.push(w); }
+  }
+  if (line.length) lines.push({ words: line, width: lineW });
+
+  const lh = size * 1.22;
+  const blockH = lines.length * lh;
+  const padX = 30, padY = 20;
+  const boxW = Math.min(W - 40, Math.max(...lines.map((l) => l.width)) + padX * 2);
+  const boxH = blockH + padY * 2;
+  const cy = H * 0.735;
+  const boxX = (W - boxW) / 2;
+  const boxY = cy - boxH / 2;
+
+  ctx.fillStyle = P.bg;
+  roundRect(boxX, boxY, boxW, boxH, 20);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 2; ctx.stroke();
+
+  // karaoke: which word is being spoken
+  const total = words.length;
+  const p = clamp((t - cap.start) / Math.max(0.2, cap.end - cap.start), 0, 0.999);
+  const activeIdx = Math.floor(p * total);
+
+  let idx = 0;
+  lines.forEach((ln, li) => {
+    let x = (W + ln.width) / 2; // RTL: first word sits on the right
+    const y = boxY + padY + lh * (li + 0.5);
+    ln.words.forEach((w) => {
+      const ww = ctx.measureText(w).width;
+      const wx = x - ww;
+      const isActive = idx === activeIdx;
+      const isPast = idx < activeIdx;
+      ctx.save();
+      if (isActive) {
+        ctx.translate(wx + ww / 2, y);
+        ctx.scale(1.06, 1.06);
+        ctx.translate(-(wx + ww / 2), -y);
+        ctx.shadowColor = P.glow; ctx.shadowBlur = 26;
+        ctx.fillStyle = P.accent;
+      } else {
+        ctx.fillStyle = isPast ? P.text : 'rgba(255,255,255,.78)';
+      }
+      ctx.fillText(w, wx, y);
+      ctx.restore();
+      x -= ww + space;
+      idx++;
+    });
+  });
+  ctx.restore();
+}
+
+function drawProgress(t) {
+  const p = clamp(t / (state.outDur || 1), 0, 1);
+  const P = PRESETS[state.preset] || PRESETS.yellow;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,.16)';
+  ctx.fillRect(0, H - 8, W, 8);
+  ctx.fillStyle = P.accent;
+  ctx.fillRect(0, H - 8, W * p, 8);
+  ctx.restore();
+}
+
+function drawMark() {
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.font = '700 22px Cairo, sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'left';
+  ctx.fillText('TrendCut', 26, H - 34);
+  ctx.restore();
+}
+
+/* ---------------- plans ---------------- */
+function splitLines(text, max = 6) {
+  const words = String(text || '').replace(/[.,،]/g, ' ').split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const per = Math.ceil(words.length / Math.min(max, Math.max(2, Math.ceil(words.length / 3))));
+  const out = [];
+  for (let i = 0; i < words.length; i += per) out.push(words.slice(i, i + per).join(' '));
+  return out.slice(0, 8);
+}
+
+function localPlan(brief) {
+  const b = (brief || '').trim();
+  const caps = b ? splitLines(b) : ['مونتاج تريند', 'كلمة بكلمة', 'على الشاشة'];
+  const lower = b.toLowerCase();
+  let preset = 'yellow', grade = 'warm';
+  if (/سينمائي|هادي|هدوء/.test(b)) { preset = 'white'; grade = 'cool'; }
+  if (/تعليمي|شرح/.test(b)) { preset = 'white'; grade = 'none'; }
+  if (/مطعم|أكل|اكل|كافيه|قهوة/.test(b)) { preset = 'yellow'; grade = 'warm'; }
+  if (/رياض|جيم|طاقة|حماس/.test(b)) { preset = 'red'; grade = 'warm'; }
+  return {
+    hook: b ? b.split(/[،,.]/)[0].slice(0, 48) : 'خد بالك من الحتة دي',
+    captions: caps,
+    preset, grade, zoom: true, trim: true, source: 'local'
+  };
+}
+
+function applyPlan(plan, opts = {}) {
+  if (!plan) return;
+  state.hook = (plan.hook || '').trim();
+  state.preset = PRESETS[plan.preset] ? plan.preset : state.preset;
+  state.grade = ['warm', 'cool', 'none'].includes(plan.grade) ? plan.grade : state.grade;
+  state.trim = plan.trim !== false;
+  state.zoom = plan.zoom !== false;
+  buildSegments();
+
+  const lines = (plan.captions || []).map((c) => (typeof c === 'string' ? c : c.text)).filter(Boolean);
+  const n = Math.max(1, lines.length);
+  const total = state.outDur || state.duration;
+  // captions cover the clip, leaving the hook room at the start
+  const start = Math.min(1.2, total * 0.08);
+  const span = Math.max(0.5, total - start - 0.2);
+  const each = span / n;
+  state.captions = lines.map((text, i) => ({
+    text,
+    start: start + i * each,
+    end: start + (i + 1) * each - 0.02
+  }));
+
+  renderCaps();
+  renderPresets();
+  $('#trimSw').classList.toggle('on', state.trim);
+  $('#zoomSw').classList.toggle('on', state.zoom);
+  $$('#gradeChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.grade === state.grade));
+  $('#tAll').textContent = fmt(state.outDur);
+  renderStats();
+  if (!opts.silent) draw(state.outTime);
+}
+
+/* ---------------- AI ---------------- */
+function cfg() {
+  try { return JSON.parse(localStorage.getItem('tc_cfg') || '{}'); } catch (e) { return {}; }
+}
+
+async function post(url, body, headers) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {}),
+    body: JSON.stringify(body)
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) {}
+  if (!res.ok) {
+    const msg = (json && (json.error?.message || json.error || json.message)) || text.slice(0, 200);
+    const err = new Error(msg || ('HTTP ' + res.status));
+    err.status = res.status;
+    err.retryAfter = (json && (json.retry_after || json.error?.retry_after)) || 45;
+    throw err;
+  }
+  if (!json) throw new Error('رد غريب من الموديل');
+  return json;
+}
+
+async function callModel(system, user) {
+  const c = cfg();
+  const provider = c.provider || 'free';
+  const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+
+  if (provider === 'custom' && c.baseUrl && c.key) {
+    const j = await post(c.baseUrl.replace(/\/$/, '') + '/chat/completions',
+      { model: c.model || 'glm-4.6-flash', messages, temperature: 0.8, max_tokens: 800 },
+      { Authorization: 'Bearer ' + c.key });
+    return j.choices[0].message.content;
+  }
+  if (provider === 'free2') {
+    const j = await post('https://api.llm7.io/v1/chat/completions',
+      { model: 'gpt-oss:20b', messages, temperature: 0.8, max_tokens: 800 });
+    return j.choices[0].message.content;
+  }
+  const j = await post('https://text.pollinations.ai/openai',
+    { model: 'openai-fast', messages, max_tokens: 800 });
+  return j.choices[0].message.content;
+}
+
+function parsePlan(raw) {
+  if (!raw) return null;
+  let s = String(raw).trim();
+  s = s.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a === -1 || b === -1) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+}
+
+const SYSTEM = `انت مخرج مونتاج مصري شاطر في ريلز تريند. بتفكر زي مونتير محترف: هوك قوي في أول ثانيتين، كابشنز قصيرة كلمة بكلمة، إيقاع سريع.
+ترجع JSON فقط، من غير أي كلام قبله أو بعده، بالشكل ده بالظبط:
+{"hook":"جملة هوك قصيرة تظهر أول 3 ثواني","captions":["سطر","سطر"],"preset":"yellow","grade":"warm","zoom":true,"trim":true}
+قواعد صارمة:
+- العامية المصرية فقط، من غير فصحى ومن غير إيموجي ومن غير هاشتاج.
+- من 4 لـ 7 كابشنز، كل واحد من 2 لـ 5 كلمات، وكلهم مع بعض بيحكوا فكرة الفيديو بالترتيب.
+- preset واحد من: yellow أو white أو red أو lime.
+- grade واحد من: warm أو cool أو none.
+- hook أقصاه 7 كلمات.
+- مفيش أي شرح خارج الـ JSON.`;
+
+$('#aiBtn').addEventListener('click', async () => {
+  const brief = $('#brief').value.trim();
+  const status = $('#aiStatus');
+  const btn = $('#aiBtn');
+  if (!brief) { setStatus(status, 'اكتب فكرتك الأول (سطر واحد يكفي).', 'err'); return; }
+
+  const key = brief + '|' + Math.round(state.duration);
+  if (state.lastPlan && state.lastPlanKey === key && Date.now() - state.lastPlanAt < 5 * 60 * 1000) {
+    applyPlan(state.lastPlan);
+    setStatus(status, 'نفس الفكرة — استخدمت الخطة اللي عملتها قبل كده.', 'ok');
+    return;
+  }
+
+  btn.disabled = true;
+  setStatus(status, 'المخرج الذكي بيكتب الخطة…');
+  const user = `فيديو مدته ${state.outDur.toFixed(1)} ثانية، ${Math.max(1, state.scenes)} مشهد، فيه ${state.silences.length} سكتة اتشالت.
+فكرة صاحب الفيديو: ${brief}`;
+
+  let plan = null, err = null;
+  try {
+    const raw = await callModel(SYSTEM, user);
+    plan = parsePlan(raw);
+    if (plan) plan.source = 'ai';
+  } catch (e) { err = e; }
+
+  if (plan && plan.captions && plan.captions.length) {
+    state.lastPlan = plan; state.lastPlanKey = key; state.lastPlanAt = Date.now();
+    applyPlan(plan);
+    setStatus(status, `الخطة جاهزة (${plan.captions.length} كابشن). اتطبقت على المعاينة.`, 'ok');
+  } else {
+    const fallback = localPlan(brief);
+    applyPlan(fallback);
+    const why = err && err.status === 402
+      ? `الموديل المجاني مسموح له طلب كل ${err.retryAfter || 45} ثانية.`
+      : 'الموديل مش رادّ دلوقتي.';
+    setStatus(status, `${why} عملتلك خطة محلية من كلامك — جرّب الزرار تاني بعد شوية.`, 'err');
+  }
+  btn.disabled = false;
+});
+
+$$('#chips .chip').forEach((c) => c.addEventListener('click', () => {
+  $('#brief').value = c.dataset.fill;
+  $$('#chips .chip').forEach((x) => x.classList.remove('on'));
+  c.classList.add('on');
+}));
+
+/* ---------------- caption editor ---------------- */
+function renderCaps() {
+  const box = $('#caps');
+  box.innerHTML = '';
+  if (!state.captions.length) {
+    box.innerHTML = '<div class="sub" style="margin:0">مفيش كابشنز لسه. اكتب فكرتك فوق ودوس «اعمل خطة المونتاج».</div>';
+    return;
+  }
+  state.captions.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'cap';
+    row.innerHTML = `<time>${fmt(c.start)}</time>`;
+    const inp = document.createElement('input');
+    inp.value = c.text;
+    inp.addEventListener('input', () => { c.text = inp.value; draw(state.outTime); });
+    inp.addEventListener('focus', () => { state.outTime = c.start; video.currentTime = sourceForOut(c.start); draw(c.start); });
+    const del = document.createElement('button');
+    del.textContent = '✕';
+    del.title = 'امسح السطر';
+    del.addEventListener('click', () => { state.captions.splice(i, 1); retime(); renderCaps(); draw(state.outTime); });
+    row.append(inp, del);
+    box.append(row);
+  });
+}
+
+function retime() {
+  const n = Math.max(1, state.captions.length);
+  const total = state.outDur || state.duration;
+  const start = Math.min(1.2, total * 0.08);
+  const span = Math.max(0.5, total - start - 0.2);
+  const each = span / n;
+  state.captions.forEach((c, i) => { c.start = start + i * each; c.end = start + (i + 1) * each - 0.02; });
+}
+
+$('#addCapBtn').addEventListener('click', () => {
+  state.captions.push({ text: 'سطر جديد', start: 0, end: 1 });
+  retime(); renderCaps();
+});
+
+/* ---------------- style controls ---------------- */
+function renderPresets() {
+  $$('#presets .preset').forEach((p) => p.classList.toggle('on', p.dataset.preset === state.preset));
+}
+$$('#presets .preset').forEach((p) => p.addEventListener('click', () => {
+  state.preset = p.dataset.preset; renderPresets(); draw(state.outTime);
+}));
+$$('#gradeChips .chip').forEach((c) => c.addEventListener('click', () => {
+  state.grade = c.dataset.grade;
+  $$('#gradeChips .chip').forEach((x) => x.classList.toggle('on', x === c));
+  draw(state.outTime);
+}));
+$('#sizeRange').addEventListener('input', (e) => {
+  state.sizeMult = Number(e.target.value) / 100; draw(state.outTime);
+});
+$('#trimSw').addEventListener('click', (e) => {
+  state.trim = !state.trim;
+  e.currentTarget.classList.toggle('on', state.trim);
+  buildSegments(); retime(); renderStats(); renderCaps(); draw(state.outTime);
+});
+$('#zoomSw').addEventListener('click', (e) => {
+  state.zoom = !state.zoom;
+  e.currentTarget.classList.toggle('on', state.zoom);
+  draw(state.outTime);
+});
+
+/* ---------------- export ---------------- */
+function pickMime() {
+  const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (const m of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+
+$('#exportBtn').addEventListener('click', async () => {
+  const status = $('#exportStatus');
+  if (!window.MediaRecorder || !cv.captureStream) {
+    setStatus(status, 'التصدير محتاج Chrome أو Edge أو Safari حديث. المعاينة شغالة عادي.', 'err');
+    return;
+  }
+  state.exporting = true;
+  $('#exportOut').classList.remove('show');
+  $('#progress').classList.add('show');
+  $('#progress i').style.width = '0%';
+  setStatus(status, 'بيسجّل… سيب الصفحة مفتوحة لحد ما يخلص.');
+
+  const stream = cv.captureStream(30);
+  try {
+    const vs = video.captureStream ? video.captureStream() : (video.mozCaptureStream ? video.mozCaptureStream() : null);
+    if (vs) vs.getAudioTracks().forEach((t) => stream.addTrack(t));
+  } catch (e) {}
+
+  const mime = pickMime();
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4500000 } : { videoBitsPerSecond: 4500000 });
+  state.recorder = rec;
+  state.chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) state.chunks.push(e.data); };
+  rec.onstop = () => {
+    const type = rec.mimeType || 'video/webm';
+    const blob = new Blob(state.chunks, { type });
+    const url = URL.createObjectURL(blob);
+    $('#outVideo').src = url;
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    $('#dlBtn').href = url;
+    $('#dlBtn').download = 'trendcut.' + ext;
+    $('#exportOut').classList.add('show');
+    $('#progress i').style.width = '100%';
+    setStatus(status, `خلص — ${(blob.size / 1048576).toFixed(1)} ميجا. نزّله من تحت.`, 'ok');
+    state.exporting = false;
+    state.recorder = null;
+    $('#playBtn').textContent = '▶';
+  };
+
+  state.outTime = 0;
+  video.currentTime = 0;
+  draw(0);
+  rec.start(120);
+  play();
+
+  const timer = setInterval(() => {
+    const p = clamp(state.outTime / (state.outDur || 1), 0, 1);
+    $('#progress i').style.width = (p * 100).toFixed(0) + '%';
+    if (!state.exporting || p >= 0.999) clearInterval(timer);
+  }, 250);
+});
+
+/* ---------------- settings ---------------- */
+const dlg = $('#settingsDlg');
+$('#settingsBtn').addEventListener('click', () => {
+  const c = cfg();
+  $('#providerSel').value = c.provider || 'free';
+  $('#customBox').classList.toggle('hidden', (c.provider || 'free') !== 'custom');
+  if (c.baseUrl) $('#baseUrl').value = c.baseUrl;
+  if (c.model) $('#modelName').value = c.model;
+  if (c.key) $('#apiKey').value = c.key;
+  dlg.showModal();
+});
+$('#providerSel').addEventListener('change', (e) => {
+  $('#customBox').classList.toggle('hidden', e.target.value !== 'custom');
+});
+$('#dlgCancel').addEventListener('click', () => dlg.close());
+$('#dlgSave').addEventListener('click', () => {
+  const c = {
+    provider: $('#providerSel').value,
+    baseUrl: $('#baseUrl').value.trim(),
+    model: $('#modelName').value.trim(),
+    key: $('#apiKey').value.trim()
+  };
+  try { localStorage.setItem('tc_cfg', JSON.stringify(c)); } catch (e) {}
+  dlg.close();
+  setStatus($('#aiStatus'), 'الإعدادات اتحفظت على الجهاز.', 'ok');
+});
+
+/* ---------------- boot ---------------- */
+window.addEventListener('resize', () => draw(state.outTime));
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => draw(state.outTime));
+}
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('demo')) {
+  loadSource('demo.mp4', 'demo.mp4', null).then(() => {
+    if (qs.get('plan')) {
+      const plan = {
+        hook: 'التريند مش صدفة',
+        captions: ['الفيديو ده', 'اتعمل في', 'دقيقة واحدة', 'من غير كاب كات', 'ومن غير سيرفر'],
+        preset: qs.get('preset') || 'yellow', grade: 'warm', zoom: true, trim: true
+      };
+      applyPlan(plan);
+      state.outTime = 2.4; video.currentTime = sourceForOut(2.4);
+      if (qs.get('ai')) {
+        $('#brief').value = qs.get('ai') === '1'
+          ? 'فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي'
+          : qs.get('ai');
+        $('#aiBtn').click();
+      }
+    }
+  });
+}
+draw(0);
+})();
+
+</script>
+</body>
+</html>
