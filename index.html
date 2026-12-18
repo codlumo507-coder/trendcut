@@ -669,7 +669,7 @@ function outForSource(st) {
 $('#playBtn').addEventListener('click', () => (state.playing ? pause() : play()));
 
 function play() {
-  if (!state.src || state.exporting) return;
+  if (!state.src) return;
   if (state.outTime >= state.outDur - 0.05) state.outTime = 0;
   const st = sourceForOut(state.outTime);
   if (Math.abs(video.currentTime - st) > 0.25) video.currentTime = st;
