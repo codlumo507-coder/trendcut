@@ -1261,12 +1261,12 @@ if (qs.get('demo')) {
       };
       applyPlan(plan);
       state.outTime = 2.4; video.currentTime = sourceForOut(2.4);
-      if (qs.get('ai')) {
-        $('#brief').value = qs.get('ai') === '1'
-          ? 'فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي'
-          : qs.get('ai');
-        $('#aiBtn').click();
-      }
+    }
+    if (qs.get('ai')) {
+      $('#brief').value = qs.get('ai') === '1'
+        ? 'فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي'
+        : qs.get('ai');
+      $('#aiBtn').click();
     }
   });
 }
