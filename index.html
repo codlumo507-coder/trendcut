@@ -1227,8 +1227,24 @@ $('#exportBtn').addEventListener('click', async () => {
   state.outTime = 0;
   video.currentTime = 0;
   draw(0);
-  rec.start(120);
-  play();
+  video.muted = false;
+  const go = () => {
+    rec.start(120);
+    stuckSince = 0; nudged = false; lastVt = -1;
+    state.playing = true;
+    $('#playBtn').textContent = '❚❚';
+    $('#stageEmpty').style.display = 'none';
+  };
+  const started = video.play();
+  if (started && started.then) {
+    started.then(go).catch(() => {
+      video.muted = true;
+      video.play().then(go).catch(() => {
+        state.exporting = false;
+        setStatus(status, 'المتصفح منع تشغيل الفيديو. دوس ▶ الأول، وبعدها ابدأ التصدير.', 'err');
+      });
+    });
+  } else go();
 
   const timer = setInterval(() => {
     const p = clamp(state.outTime / (state.outDur || 1), 0, 1);
@@ -1282,6 +1298,7 @@ if (qs.get('demo')) {
       applyPlan(plan);
       state.outTime = 2.4; video.currentTime = sourceForOut(2.4);
     }
+    if (qs.get('export')) setTimeout(() => $('#exportBtn').click(), 600);
     if (qs.get('ai')) {
       $('#brief').value = qs.get('ai') === '1'
         ? 'فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي'
