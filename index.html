@@ -252,6 +252,32 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .hidden{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
+/* ---------- tools panel ---------- */
+.timeline{
+  display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;margin:2px -2px 0;
+  scrollbar-width:thin;
+}
+.tclip{
+  position:relative;flex:0 0 auto;min-width:64px;height:104px;border-radius:12px;overflow:hidden;
+  border:2px solid var(--line);background:var(--panel-2);padding:0;display:block;
+}
+.tclip img{width:100%;height:100%;object-fit:cover;display:block;opacity:.9}
+.tclip.on{border-color:var(--yellow);box-shadow:0 0 0 2px rgba(255,213,74,.25)}
+.tc-idx{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:0 5px;border-radius:6px}
+.tc-meta{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent);color:#fff;font-size:10px;padding:8px 4px 3px;text-align:center}
+.tc-noimg{display:block;width:100%;height:100%;background:#242429}
+.toolrow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.tbtn{
+  flex:1 1 auto;min-width:66px;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:10px;padding:9px 8px;font-size:12px;color:#D6D6DE;
+}
+.tbtn:active{background:#26262C}
+.ctl{margin-bottom:12px}
+.ctl>label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.row2{display:flex;gap:8px}
+.row2 input{flex:1;min-width:0;background:#0E0E10;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--cream)}
+.btn.small{padding:8px 12px;border-radius:10px;font-size:12.5px;box-shadow:2px 2px 0 #000}
+
 </style>
 </head>
 <body>
@@ -308,6 +334,41 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 
   <div class="stack" id="workCol">
 
+
+    <section class="panel hidden" id="toolsPanel">
+      <h2><span class="tag">أدوات</span> المونتاج اليدوي</h2>
+      <div class="sub">دوس على كليب في التايم لاين، وبعدين عدّل عليه. كل حاجة بتظهر في المعاينة وبتطلع في التصدير.</div>
+      <div class="timeline" id="timeline"></div>
+      <div class="toolrow" id="clipActions">
+        <button class="tbtn" data-act="in">قص البداية</button>
+        <button class="tbtn" data-act="out">قص النهاية</button>
+        <button class="tbtn" data-act="split">تقسيم</button>
+        <button class="tbtn" data-act="dup">نسخ</button>
+        <button class="tbtn" data-act="del">حذف</button>
+        <button class="tbtn" data-act="left">◀</button>
+        <button class="tbtn" data-act="right">▶</button>
+      </div>
+      <div class="ctl"><label>السرعة</label><div class="chips" id="speedChips"></div></div>
+      <div class="ctl"><label>فلتر لوني</label><div class="chips" id="filterChips"></div></div>
+      <div class="ctl"><label>الانتقال</label><div class="chips" id="transChips"></div></div>
+      <div class="ctl"><label>مؤثرات عند المؤشر</label>
+        <div class="chips">
+          <button class="chip" data-fx="flash">⚡ فلاش</button>
+          <button class="chip" data-fx="glitch">📺 جليتش</button>
+          <button class="chip" data-fx="shake">💥 اهتزاز</button>
+        </div>
+        <div class="chips" id="fxList"></div>
+      </div>
+      <div class="ctl"><label>نص حر</label>
+        <div class="row2"><input id="textInput" placeholder="اكتب النص اللي عايزه يظهر"><button class="btn small" id="addText">أضف</button></div>
+        <div class="chips" id="textOpts">
+          <button class="chip" data-pos="top">فوق</button><button class="chip on" data-pos="mid">وسط</button><button class="chip" data-pos="bottom">تحت</button>
+          <button class="chip on" data-anim="pop">بوب</button><button class="chip" data-anim="slide">سلايد</button><button class="chip" data-anim="fade">فيد</button>
+        </div>
+        <div class="chips" id="textList"></div>
+      </div>
+      <div class="rowline"><div class="lbl">فيديو تاني<small>بيتضاف كليب جديد في الآخر</small></div><button class="btn small" id="addMediaBtn">+ فيديو</button></div>
+    </section>
     <section class="panel hidden" id="analysisPanel">
       <h2><span class="tag">تحليل</span> اللي لقيته في الفيديو</h2>
       <div class="stats" id="stats"></div>
@@ -348,10 +409,6 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
         <div class="rowline">
           <div class="lbl">حجم الخط<small>الكابشن يكبر ويصغر</small></div>
           <input type="range" id="sizeRange" min="70" max="140" value="100" style="width:44%">
-        </div>
-        <div class="rowline">
-          <div class="lbl">قطع السكتات<small>يشيل الوقفات الصامتة</small></div>
-          <div class="switch on" id="trimSw"></div>
         </div>
         <div class="rowline">
           <div class="lbl">زوم على الكلام<small>بوش إن في اللحظات المهمة</small></div>
@@ -395,27 +452,32 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   TrendCut — نسخة ويب تجريبية · مفيش تسجيل ومفيش رفع لأي سيرفر
 </footer>
 
-<input type="file" id="fileInput" accept="video/*" class="sr">
+<input type="file" id="fileInput" accept="video/*" multiple class="sr">
+<input type="file" id="fileInput2" accept="video/*" multiple class="sr">
 <video id="srcVideo" playsinline crossorigin="anonymous" class="sr"></video>
 
 <dialog id="settingsDlg">
   <h3>إعدادات الموديل</h3>
-  <div class="sub" style="color:var(--muted);font-size:12.5px">الافتراضي مجاني ومن غير مفتاح. لو عندك مفتاح مجاني من GLM أو DeepSeek أو Qwen تقدر تحطه هنا — بيتحفظ على جهازك بس.</div>
+  <div class="sub" style="color:var(--muted);font-size:12.5px">الأسرع والأثبت: مفتاح Groq مجاني (من غير كارت) وموديل Qwen. المفتاح بيتحفظ على جهازك بس.</div>
   <label>المزوّد</label>
   <select id="providerSel">
-    <option value="free">مجاني بدون مفتاح (Pollinations · GPT-6 Luna)</option>
-    <option value="free2">مجاني بدون مفتاح (llm7 · gpt-oss 20B)</option>
-    <option value="custom">مفتاح خاص (OpenAI-compatible)</option>
+    <option value="groq">Groq · Qwen — مفتاح مجاني</option>
+    <option value="free">مجاني بدون مفتاح (Pollinations)</option>
+    <option value="custom">مزود تاني (OpenAI-compatible)</option>
   </select>
+  <label id="keyLbl">مفتاح Groq</label>
+  <input id="apiKey" type="password" placeholder="gsk_...">
   <div id="customBox" class="hidden">
     <label>Base URL</label>
-    <input id="baseUrl" placeholder="https://api.z.ai/api/paas/v4" value="https://api.z.ai/api/paas/v4">
+    <input id="baseUrl" placeholder="https://api.example.com/v1">
     <label>Model</label>
-    <input id="modelName" placeholder="glm-4.6-flash" value="glm-4.6-flash">
-    <label>API Key</label>
-    <input id="apiKey" type="password" placeholder="...">
+    <input id="modelName" placeholder="model-id">
   </div>
-  <div class="hint">المفتاح بيتحفظ في المتصفح بس، ومش بيتبعت لأي حد غير المزوّد اللي انت اختارته.</div>
+  <div id="modelBox">
+    <label>الموديل</label>
+    <input id="groqModel" placeholder="qwen/qwen3.8-27b" value="qwen/qwen3.8-27b">
+  </div>
+  <div class="hint" id="dlgHint">مفتاح مجاني من console.groq.com/keys — 1000 طلب في اليوم. لو الموديل مش متاح، التطبيق بيجرب llama-3.3-70b-versatile لوحده.</div>
   <div class="actions">
     <button class="btn ghost" id="dlgCancel">إلغاء</button>
     <button class="btn primary" id="dlgSave">حفظ</button>
@@ -423,319 +485,201 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 </dialog>
 
 <script>
-/* TrendCut — browser-only AI trend editor */
+/* TrendCut — browser-only AI + manual trend editor */
 (() => {
 'use strict';
 
+const QS = new URLSearchParams(location.search);
+window.addEventListener('error', (e) => {
+  if (!QS.get('debug')) return;
+  const d = document.getElementById('jserr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'jserr' }));
+  d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#c00;color:#fff;font:12px monospace;padding:6px;z-index:9999;white-space:pre-wrap';
+  d.textContent = 'JS: ' + e.message + ' @' + (e.lineno || '');
+});
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-
 const cv = $('#cv');
 const ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height;
-const video = $('#srcVideo');
-const fileInput = $('#fileInput');
 
-const PRESETS = {
+const CAP_STYLES = {
   yellow: { accent: '#FFD54A', text: '#FFFFFF', bg: 'rgba(0,0,0,.58)', glow: '#FFD54A' },
   white:  { accent: '#FFFFFF', text: '#FFFFFF', bg: 'rgba(0,0,0,.42)', glow: '#FFFFFF' },
   red:    { accent: '#FF4B3E', text: '#FFFFFF', bg: 'rgba(10,0,0,.62)', glow: '#FF4B3E' },
   lime:   { accent: '#B8FF3C', text: '#FFFFFF', bg: 'rgba(0,8,0,.58)', glow: '#B8FF3C' }
 };
+const FILTERS = {
+  none: { label: 'بدون', css: 'none', tint: null },
+  warm: { label: 'ساخن', css: 'saturate(1.18) contrast(1.06) sepia(.12) brightness(1.03)', tint: 'rgba(255,150,40,.10)' },
+  cool: { label: 'بارد', css: 'saturate(1.05) contrast(1.10) hue-rotate(-8deg) brightness(.98)', tint: 'rgba(40,120,255,.12)' },
+  film: { label: 'فيلم', css: 'saturate(.86) contrast(1.20) sepia(.16)', tint: 'rgba(255,200,120,.10)' },
+  bw:   { label: 'أبيض وأسود', css: 'grayscale(1) contrast(1.14)', tint: null },
+  neon: { label: 'نيون', css: 'saturate(1.55) contrast(1.12) hue-rotate(14deg)', tint: 'rgba(255,0,170,.10)' }
+};
+const TRANS = { none: 'بدون', flash: 'فلاش', slide: 'سلايد', zoom: 'زوم', dip: 'ديب' };
+const SPEEDS = [0.5, 1, 1.5, 2];
 
 const state = {
-  src: null, name: '', duration: 0, vw: 0, vh: 0,
-  silences: [], scenes: 0,
-  segments: [{ s: 0, e: 0 }], outDur: 0,
+  medias: [], clips: [], effects: [], texts: [],
   captions: [], hook: '', hookUntil: 2.8,
-  preset: 'yellow', grade: 'warm', trim: true, zoom: true, sizeMult: 1,
-  playing: false, outTime: 0, lastPlanKey: '', lastPlanAt: 0, lastPlan: null,
-  exporting: false, recorder: null, chunks: []
+  preset: 'yellow', grade: 'warm', sizeMult: 1, zoom: true,
+  sel: null, outTime: 0, outDur: 0, playing: false,
+  exporting: false, recorder: null, chunks: [],
+  lastPlan: null, lastPlanKey: '', lastPlanAt: 0,
+  textPos: 'mid', textAnim: 'pop'
 };
 
-/* ---------------- helpers ---------------- */
-const fmt = (t) => {
-  t = Math.max(0, t || 0);
-  const m = Math.floor(t / 60), s = Math.floor(t % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
-};
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const arNum = (n) => String(n);
+const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
+const setStatus = (el, text, kind) => { if (!el) return; el.textContent = text || ''; el.className = 'status' + (kind ? ' ' + kind : ''); };
 
-function setStatus(el, text, kind) {
-  el.textContent = text || '';
-  el.className = 'status' + (kind ? ' ' + kind : '');
-}
+/* ---------------- media ---------------- */
+let mid = 0, cid = 0;
 
-/* ---------------- loading a clip ---------------- */
-async function loadSource(src, name, isFile) {
-  state.src = src;
-  state.name = name || 'clip';
-  video.src = src;
-  video.muted = false;
-  video.playsInline = true;
-  await new Promise((res, rej) => {
-    if (video.readyState >= 1) return res();
-    video.onloadedmetadata = res;
-    video.onerror = () => rej(new Error('مش قادر أقرا الفيديو ده'));
-  });
-  state.duration = video.duration || 0;
-  state.vw = video.videoWidth || 720;
-  state.vh = video.videoHeight || 1280;
-
-  state.captions = [];
-  state.hook = '';
-  state.silences = [];
-  state.scenes = 0;
-  state.segments = [{ s: 0, e: state.duration }];
-  state.outDur = state.duration;
-  state.outTime = 0;
-
-  $('#hero').classList.add('hidden');
-  ['stageWrap', 'analysisPanel', 'aiPanel', 'capsPanel', 'stylePanel', 'exportPanel', 'howPanel']
-    .forEach((id) => $('#' + id).classList.remove('hidden'));
-  $('#stageEmpty').style.display = 'none';
-
-  $('#tAll').textContent = fmt(state.duration);
-  renderStats();
-  renderCaps();
-  renderPresets();
-  requestAnimationFrame(tick);
-
-  if (isFile) analyseFile(isFile);
-  else if (state.src && /demo\.mp4$/.test(state.src)) {
-    fetch(state.src).then((r) => r.blob()).then((b) => analyseFile(new File([b], 'demo.mp4', { type: b.type })));
-  } else renderStats();
-
-  // a usable plan immediately, before the AI is asked
-  applyPlan(localPlan(''), { silent: true });
-}
-
-$('#pickBtn').addEventListener('click', () => fileInput.click());
-$('#demoBtn').addEventListener('click', () => loadSource('demo.mp4', 'demo.mp4', null));
-fileInput.addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  loadSource(URL.createObjectURL(f), f.name, f);
-});
-
-const drop = $('#drop');
-['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => {
-  e.preventDefault(); drop.classList.add('over');
-}));
-['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => {
-  e.preventDefault(); drop.classList.remove('over');
-}));
-drop.addEventListener('drop', (e) => {
-  const f = e.dataTransfer.files && e.dataTransfer.files[0];
-  if (f) loadSource(URL.createObjectURL(f), f.name, f);
-});
-
-/* ---------------- analysis ---------------- */
-async function analyseFile(file) {
-  // 1. silences from the audio track
-  try {
-    const buf = await file.arrayBuffer();
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC();
-    const audio = await ac.decodeAudioData(buf);
-    const data = audio.getChannelData(0);
-    const sr = audio.sampleRate;
-    const win = Math.max(1, Math.floor(sr * 0.05));
-    const frames = Math.floor(data.length / win);
-    const rms = new Float32Array(frames);
-    let peak = 0;
-    for (let i = 0; i < frames; i++) {
-      let sum = 0;
-      const off = i * win;
-      for (let j = 0; j < win; j++) { const v = data[off + j]; sum += v * v; }
-      const r = Math.sqrt(sum / win);
-      rms[i] = r;
-      if (r > peak) peak = r;
-    }
-    const thr = Math.max(peak * 0.075, 0.0035);
-    const minRun = Math.round(0.42 / 0.05);
-    const found = [];
-    let run = 0, start = 0;
-    for (let i = 0; i < frames; i++) {
-      if (rms[i] < thr) { if (run === 0) start = i; run++; }
-      else {
-        if (run >= minRun) found.push({ s: start * 0.05, e: i * 0.05 });
-        run = 0;
-      }
-    }
-    if (run >= minRun) found.push({ s: start * 0.05, e: frames * 0.05 });
-    // ignore leading/trailing trims shorter than a beat
-    state.silences = found.filter((x) => x.e - x.s >= 0.42 && x.s > 0.12 && x.e < state.duration - 0.12);
-    ac.close && ac.close();
-  } catch (err) {
-    state.silences = [];
+async function addFiles(files, opts = {}) {
+  const list = [...files];
+  for (const f of list) {
+    const el = document.createElement('video');
+    el.playsInline = true; el.preload = 'auto'; el.muted = false; el.crossOrigin = 'anonymous';
+    el.src = URL.createObjectURL(f);
+    el.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9px;top:-9px';
+    document.body.appendChild(el);
+    await new Promise((res) => { el.onloadedmetadata = res; el.onerror = res; setTimeout(res, 8000); });
+    const dur = isFinite(el.duration) ? el.duration : 0;
+    if (!dur) continue;
+    const m = { id: 'm' + (++mid), el, name: f.name, dur, thumb: null };
+    state.medias.push(m);
+    state.clips.push({ id: 'c' + (++cid), mediaId: m.id, in: 0, out: dur, speed: 1, filter: 'none', transition: 'none' });
+    makeThumb(m);
   }
-
-  // 2. scene changes by sampling frames
-  try {
-    state.scenes = await countScenes(file);
-  } catch (err) { state.scenes = 0; }
-
-  buildSegments();
-  renderStats();
-  retime();
-  renderCaps();
-  draw(state.outTime);
+  if (!state.clips.length) return;
+  state.sel = state.clips[state.clips.length - 1].id;
+  if (audioCtx) wireMedia(state.medias[state.medias.length - 1]);
+  recompute(); renderAll(); showStudio();
 }
 
-async function countScenes() {
-  const tmp = document.createElement('video');
-  tmp.src = state.src; tmp.muted = true; tmp.playsInline = true;
-  await new Promise((res) => { tmp.onloadeddata = res; setTimeout(res, 4000); });
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-  const x = c.getContext('2d');
-  const step = Math.max(0.35, state.duration / 36);
-  let prev = null, cuts = 0;
-  for (let t = 0; t < state.duration; t += step) {
-    await new Promise((res) => {
-      tmp.onseeked = res;
-      tmp.currentTime = Math.min(t, state.duration - 0.05);
-      setTimeout(res, 400);
-    });
-    x.drawImage(tmp, 0, 0, 64, 64);
-    const d = x.getImageData(0, 0, 64, 64).data;
-    if (prev) {
-      let diff = 0;
-      for (let i = 0; i < d.length; i += 4) {
-        diff += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]);
-      }
-      diff /= (d.length / 4) * 3;
-      if (diff > 36) cuts++;
-    }
-    prev = d;
-  }
-  tmp.removeAttribute('src');
-  return cuts + 1;
+function makeThumb(m) {
+  const el = m.el;
+  let tries = 0;
+  const grab = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 108; c.height = 192;
+      const x = c.getContext('2d');
+      const s = Math.max(c.width / el.videoWidth, c.height / el.videoHeight);
+      x.drawImage(el, (c.width - el.videoWidth * s) / 2, (c.height - el.videoHeight * s) / 2, el.videoWidth * s, el.videoHeight * s);
+      m.thumb = c.toDataURL('image/jpeg', 0.6);
+      renderTimeline();
+    } catch (e) {}
+  };
+  const t = Math.min(0.4, (m.dur || 1) / 3);
+  try { el.currentTime = t; } catch (e) {}
+  const wait = () => {
+    if (el.readyState >= 2 && el.videoWidth) return grab();
+    if (tries++ > 40) return;
+    setTimeout(wait, 150);
+  };
+  wait();
 }
 
-function buildSegments() {
-  if (!state.trim || !state.silences.length) {
-    state.segments = [{ s: 0, e: state.duration }];
-  } else {
-    const segs = [];
-    let cursor = 0;
-    for (const sil of state.silences) {
-      if (sil.s > cursor + 0.12) segs.push({ s: cursor, e: sil.s });
-      cursor = sil.e;
-    }
-    if (cursor < state.duration - 0.12) segs.push({ s: cursor, e: state.duration });
-    state.segments = segs.length ? segs : [{ s: 0, e: state.duration }];
-  }
-  state.outDur = state.segments.reduce((a, g) => a + (g.e - g.s), 0);
-  $('#tAll').textContent = fmt(state.outDur);
+function mediaOf(clip) { return state.medias.find((m) => m.id === clip.mediaId); }
+const clipDur = (c) => Math.max(0.1, (c.out - c.in) / c.speed);
+const clipById = (id) => state.clips.find((c) => c.id === id);
+
+function recompute() {
+  state.outDur = state.clips.reduce((a, c) => a + clipDur(c), 0);
+  const t = $('#tAll'); if (t) t.textContent = fmt(state.outDur);
 }
 
-function renderStats() {
-  const el = $('#stats');
-  const kept = state.silences.length && state.trim
-    ? state.duration - state.silences.reduce((a, s) => a + (s.e - s.s), 0)
-    : state.duration;
-  el.innerHTML = `
-    <div class="stat"><span class="dot"></span>المدة <b>${fmt(state.duration)}</b></div>
-    <div class="stat"><span class="dot"></span>سكتات <b>${arNum(state.silences.length)}</b></div>
-    <div class="stat"><span class="dot"></span>مشاهد <b>${arNum(Math.max(1, state.scenes))}</b></div>
-    <div class="stat"><span class="dot"></span>بعد القطع <b>${fmt(kept)}</b></div>
-    <div class="stat">${state.vw}×${state.vh}</div>`;
-}
-
-/* ---------------- time mapping ---------------- */
-function sourceForOut(ot) {
+function clipAt(t) {
   let acc = 0;
-  for (const g of state.segments) {
-    const d = g.e - g.s;
-    if (ot < acc + d) return g.s + (ot - acc);
+  for (const c of state.clips) {
+    const d = clipDur(c);
+    if (t < acc + d || c === state.clips[state.clips.length - 1]) {
+      const local = clamp(t - acc, 0, d);
+      return { clip: c, local, srcT: c.in + local * c.speed, dur: d };
+    }
     acc += d;
   }
-  const last = state.segments[state.segments.length - 1];
-  return last ? last.e : 0;
+  return null;
 }
-function outForSource(st) {
-  let acc = 0;
-  for (const g of state.segments) {
-    if (st < g.s) return acc;
-    if (st <= g.e) return acc + (st - g.s);
-    acc += g.e - g.s;
-  }
-  return acc;
+
+/* ---------------- audio graph ---------------- */
+let audioCtx = null, audioDest = null;
+function ensureAudio() {
+  if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioDest = audioCtx.createMediaStreamDestination();
+    state.medias.forEach(wireMedia);
+  } catch (e) {}
+}
+function wireMedia(m) {
+  if (!audioCtx || m.wired) return;
+  try {
+    m.node = audioCtx.createMediaElementSource(m.el);
+    m.gain = audioCtx.createGain();
+    m.gain.gain.value = 0;
+    m.node.connect(m.gain);
+    m.gain.connect(audioDest);
+    m.gain.connect(audioCtx.destination);
+    m.wired = true;
+  } catch (e) {}
 }
 
 /* ---------------- playback ---------------- */
-$('#playBtn').addEventListener('click', () => (state.playing ? pause() : play()));
+function ensureActive(m, srcT, playing, speed) {
+  state.medias.forEach((x) => {
+    if (x !== m) {
+      if (!x.el.paused) x.el.pause();
+      if (x.gain) x.gain.gain.value = 0;
+    }
+  });
+  if (m.gain) m.gain.gain.value = 1;
+  const el = m.el;
+  el.playbackRate = clamp(speed || 1, 0.25, 4);
+  const drift = Math.abs(el.currentTime - srcT);
+  if (!playing) {
+    if (!el.paused) el.pause();
+    if (drift > 0.06) el.currentTime = srcT;
+    return;
+  }
+  if (drift > 0.28) el.currentTime = srcT;
+  if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => { el.muted = true; el.play().catch(() => {}); }); }
+}
 
 function play() {
-  if (!state.src) return;
+  if (!state.clips.length || state.exporting) return;
+  ensureAudio();
   if (state.outTime >= state.outDur - 0.05) state.outTime = 0;
-  const st = sourceForOut(state.outTime);
-  if (Math.abs(video.currentTime - st) > 0.25) video.currentTime = st;
-  video.muted = false;
-  video.play().catch(() => {});
-  stuckSince = 0; nudged = false; lastVt = -1;
   state.playing = true;
   $('#playBtn').textContent = '❚❚';
-  $('#stageEmpty').style.display = 'none';
+  const e = $('#stageEmpty'); if (e) e.style.display = 'none';
 }
 function pause() {
   state.playing = false;
-  video.pause();
+  state.medias.forEach((m) => { if (!m.el.paused) m.el.pause(); });
   $('#playBtn').textContent = '▶';
 }
-
-video.addEventListener('ended', () => {
-  if (state.recorder && state.recorder.state === 'recording') {
-    setTimeout(() => state.recorder.stop(), 300);
-  }
-  pause();
-});
+$('#playBtn').addEventListener('click', () => (state.playing ? pause() : play()));
 
 const scrub = $('#scrub');
 scrub.addEventListener('input', () => {
-  const ot = (scrub.value / 1000) * state.outDur;
-  state.outTime = ot;
-  video.currentTime = sourceForOut(ot);
-  if (!state.playing) draw(ot);
+  const t = (scrub.value / 1000) * state.outDur;
+  state.outTime = t;
+  if (!state.playing) draw(t);
 });
 
-let raf = 0;
-let stuckSince = 0, lastVt = -1, nudged = false;
-function tick() {
-  raf = requestAnimationFrame(tick);
+let lastTs = 0;
+function tick(ts) {
+  requestAnimationFrame(tick);
+  const dt = lastTs ? Math.min(0.12, (ts - lastTs) / 1000) : 0;
+  lastTs = ts;
   if (state.playing) {
-    const st = video.currentTime;
-    if (st === lastVt) {
-      if (!stuckSince) stuckSince = performance.now();
-      const stuckMs = performance.now() - stuckSince;
-      if (stuckMs > 900 && !nudged) {
-        nudged = true;
-        video.muted = true;
-        video.play().catch(() => {});
-      }
-      if (stuckMs > 5000) {
-        pause();
-        if (state.recorder && state.recorder.state === 'recording') {
-          setStatus($('#exportStatus'), 'التشغيل اتعطل — التصدير اتوقف. دوس تشغيل وجرب تاني.', 'err');
-          state.recorder.stop();
-        }
-        stuckSince = 0; nudged = false; lastVt = -1;
-        return;
-      }
-    } else { stuckSince = 0; nudged = false; lastVt = st; }
-    const g = state.segments.find((seg) => st >= seg.s - 0.05 && st < seg.e);
-    if (!g) {
-      const next = state.segments.find((seg) => seg.s > st - 0.02);
-      if (next) video.currentTime = next.s;
-      else { pause(); return; }
-    }
-    state.outTime = outForSource(video.currentTime);
-    if (state.outTime >= state.outDur - 0.03) {
-      if (state.recorder && state.recorder.state === 'recording') state.recorder.stop();
-      pause();
+    state.outTime += dt;
+    if (state.outTime >= state.outDur) {
       state.outTime = state.outDur;
+      pause();
+      if (state.recorder && state.recorder.state === 'recording') setTimeout(() => state.recorder.stop(), 250);
     }
     scrub.value = Math.round((state.outTime / (state.outDur || 1)) * 1000);
     scrub.style.setProperty('--p', (state.outTime / (state.outDur || 1)) * 100 + '%');
@@ -750,58 +694,119 @@ const supportsFilter = (() => {
   catch (e) { return false; }
 })();
 
-function zoomAt(t) {
+function zoomAt(t, hit) {
   if (!state.zoom) return 1;
   const cap = activeCaption(t);
   if (!cap) return 1;
   const p = (t - cap.start) / Math.max(0.2, cap.end - cap.start);
-  const pulse = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
-  return 1 + 0.075 * pulse;
+  return 1 + 0.07 * Math.sin(clamp(p, 0, 1) * Math.PI);
 }
-
 function activeCaption(t) {
   for (const c of state.captions) if (t >= c.start && t < c.end) return c;
   return null;
 }
+function activeEffect(t, type) {
+  return state.effects.find((e) => e.type === type && t >= e.t && t < e.t + e.dur);
+}
 
 function draw(t) {
+  const hit = clipAt(t);
   ctx.save();
   ctx.clearRect(0, 0, W, H);
-
-  // backdrop
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#141416'); bg.addColorStop(1, '#0B0B0C');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-  if (video.videoWidth) {
-    const z = zoomAt(t);
-    const base = Math.max(W / video.videoWidth, H / video.videoHeight);
-    const dw = video.videoWidth * base * z;
-    const dh = video.videoHeight * base * z;
-    if (supportsFilter) {
-      ctx.filter = state.grade === 'warm'
-        ? 'saturate(1.16) contrast(1.07) sepia(.09) brightness(1.02)'
-        : state.grade === 'cool'
-          ? 'saturate(1.04) contrast(1.1) hue-rotate(-6deg) brightness(.97)'
-          : 'none';
+  if (hit) {
+    const m = mediaOf(hit.clip);
+    if (m) {
+      ensureActive(m, hit.srcT, state.playing, hit.clip.speed);
+      drawFrame(m, hit, t);
     }
-    try { ctx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) {}
-    if (supportsFilter) ctx.filter = 'none';
   }
 
-  // grade tint + vignette
-  if (state.grade === 'warm') { ctx.fillStyle = 'rgba(255,150,40,.09)'; ctx.globalCompositeOperation = 'soft-light'; ctx.fillRect(0, 0, W, H); }
-  if (state.grade === 'cool') { ctx.fillStyle = 'rgba(40,120,255,.12)'; ctx.globalCompositeOperation = 'soft-light'; ctx.fillRect(0, 0, W, H); }
-  ctx.globalCompositeOperation = 'source-over';
-  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.72);
-  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.42)');
-  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
-
+  drawEffects(t);
+  drawTransition(hit, t);
   drawHook(t);
+  drawTexts(t);
   drawCaption(t);
   drawProgress(t);
   drawMark();
+  ctx.restore();
+}
 
+function drawFrame(m, hit, t) {
+  const el = m.el;
+  if (!el.videoWidth) return;
+  const shake = activeEffect(t, 'shake');
+  const z = zoomAt(t, hit);
+  let scale = Math.max(W / el.videoWidth, H / el.videoHeight) * z;
+  ctx.save();
+  if (shake) {
+    const p = (t - shake.t) / shake.dur;
+    const amp = 22 * (1 - p);
+    ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+    scale *= 1.06;
+  }
+  const dw = el.videoWidth * scale, dh = el.videoHeight * scale;
+  const f = FILTERS[hit.clip.filter] || FILTERS.none;
+  if (supportsFilter) ctx.filter = f.css;
+  try { ctx.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) {}
+  if (supportsFilter) ctx.filter = 'none';
+  if (f.tint) {
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = f.tint; ctx.fillRect(-40, -40, W + 80, H + 80);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+
+  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.40)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+}
+
+function drawEffects(t) {
+  const fl = activeEffect(t, 'flash');
+  if (fl) {
+    const p = (t - fl.t) / fl.dur;
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - p) * 0.85;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  const gl = activeEffect(t, 'glitch');
+  if (gl) {
+    const p = (t - gl.t) / gl.dur;
+    const amp = 40 * (1 - p);
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const y = Math.random() * H, h = 30 + Math.random() * 90;
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(cv, 0, y, W, h, (Math.random() - 0.5) * amp, y, W, h);
+    }
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#FF2D55';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+}
+
+function drawTransition(hit, t) {
+  if (!hit || hit.clip.transition === 'none') return;
+  const d = 0.42;
+  if (hit.local > d) return;
+  const p = clamp(hit.local / d, 0, 1);
+  ctx.save();
+  if (hit.clip.transition === 'flash') {
+    ctx.globalAlpha = (1 - p) * 0.9; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  } else if (hit.clip.transition === 'dip') {
+    ctx.globalAlpha = 1 - p; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  } else if (hit.clip.transition === 'slide') {
+    ctx.globalAlpha = 1 - p;
+    ctx.fillStyle = '#0B0B0C';
+    ctx.fillRect((1 - p) * W, 0, W, H);
+  } else if (hit.clip.transition === 'zoom') {
+    ctx.globalAlpha = (1 - p) * 0.65; ctx.fillStyle = '#0B0B0C';
+    const s = 1 - p;
+    ctx.fillRect(W * (1 - s) / 2, H * (1 - s) / 2, W * s, H * s);
+  }
   ctx.restore();
 }
 
@@ -813,6 +818,17 @@ function roundRect(x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function wrap(text, maxW, c) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = []; let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 4);
 }
 
 function drawHook(t) {
@@ -827,96 +843,84 @@ function drawHook(t) {
   const boxW = Math.min(W * 0.86, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 56);
   const boxH = lines.length * lh + 34;
   const x = (W - boxW) / 2, y = H * 0.115;
-  ctx.translate(W / 2, y + boxH / 2);
-  ctx.rotate(-0.025);
-  ctx.translate(-W / 2, -(y + boxH / 2));
-  ctx.fillStyle = '#F5F1E6';
-  roundRect(x, y, boxW, boxH, 16);
-  ctx.fill();
+  ctx.translate(W / 2, y + boxH / 2); ctx.rotate(-0.025); ctx.translate(-W / 2, -(y + boxH / 2));
+  ctx.fillStyle = '#F5F1E6'; roundRect(x, y, boxW, boxH, 16); ctx.fill();
   ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = '#0B0B0C';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0B0B0C'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   lines.forEach((l, i) => ctx.fillText(l, W / 2, y + 17 + lh * (i + 0.5)));
   ctx.restore();
 }
 
-function wrap(text, maxW, c) {
-  const words = String(text).split(/\s+/).filter(Boolean);
-  const lines = []; let line = '';
-  for (const w of words) {
-    const test = line ? line + ' ' + w : w;
-    if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; }
-    else line = test;
+function drawTexts(t) {
+  for (const tx of state.texts) {
+    if (t < tx.t || t > tx.t + tx.dur) continue;
+    const p = (t - tx.t) / tx.dur;
+    const inP = clamp((t - tx.t) / 0.35, 0, 1);
+    const size = Math.round(56 * state.sizeMult);
+    ctx.save();
+    ctx.font = `900 ${size}px Cairo, sans-serif`;
+    const lines = wrap(tx.text, W * 0.8, ctx);
+    const lh = size * 1.25;
+    const boxW = Math.min(W - 60, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 44);
+    const boxH = lines.length * lh + 26;
+    const y = tx.pos === 'top' ? H * 0.2 : tx.pos === 'bottom' ? H * 0.8 : H * 0.5;
+    const x = (W - boxW) / 2;
+    let dy = 0, alpha = 1;
+    if (tx.anim === 'pop') { const s = 0.85 + 0.15 * inP; ctx.translate(W / 2, y); ctx.scale(s, s); ctx.translate(-W / 2, -y); }
+    if (tx.anim === 'slide') dy = (1 - inP) * 60;
+    if (tx.anim === 'fade') alpha = inP;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    roundRect(x, y - boxH / 2 + dy, boxW, boxH, 16); ctx.fill();
+    ctx.fillStyle = '#F5F1E6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, y + dy - boxH / 2 + 13 + lh * (i + 0.5)));
+    ctx.restore();
   }
-  if (line) lines.push(line);
-  return lines.slice(0, 4);
 }
 
 function drawCaption(t) {
   const cap = activeCaption(t);
   if (!cap || !cap.text.trim()) return;
-  const P = PRESETS[state.preset] || PRESETS.yellow;
+  const P = CAP_STYLES[state.preset] || CAP_STYLES.yellow;
   const size = Math.round(62 * state.sizeMult);
-  const font = `900 ${size}px Cairo, sans-serif`;
   ctx.save();
-  ctx.font = font;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-
+  ctx.font = `900 ${size}px Cairo, sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const maxW = W * 0.82;
   const words = cap.text.trim().split(/\s+/);
-  const lines = [];
-  let line = [], lineW = 0;
   const space = ctx.measureText(' ').width;
+  const lines = []; let line = [], lineW = 0;
   for (const w of words) {
     const ww = ctx.measureText(w).width;
     if (line.length && lineW + space + ww > maxW) { lines.push({ words: line, width: lineW }); line = [w]; lineW = ww; }
     else { lineW += (line.length ? space : 0) + ww; line.push(w); }
   }
   if (line.length) lines.push({ words: line, width: lineW });
-
-  const lh = size * 1.22;
-  const blockH = lines.length * lh;
-  const padX = 30, padY = 20;
+  const lh = size * 1.22, padX = 30, padY = 20;
   const boxW = Math.min(W - 40, Math.max(...lines.map((l) => l.width)) + padX * 2);
-  const boxH = blockH + padY * 2;
-  const cy = H * 0.735;
-  const boxX = (W - boxW) / 2;
-  const boxY = cy - boxH / 2;
-
-  ctx.fillStyle = P.bg;
-  roundRect(boxX, boxY, boxW, boxH, 20);
-  ctx.fill();
+  const boxH = lines.length * lh + padY * 2;
+  const cy = H * 0.735, boxX = (W - boxW) / 2, boxY = cy - boxH / 2;
+  ctx.fillStyle = P.bg; roundRect(boxX, boxY, boxW, boxH, 20); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 2; ctx.stroke();
-
-  // karaoke: which word is being spoken
   const total = words.length;
   const p = clamp((t - cap.start) / Math.max(0.2, cap.end - cap.start), 0, 0.999);
   const activeIdx = Math.floor(p * total);
-
   let idx = 0;
   lines.forEach((ln, li) => {
-    let x = (W + ln.width) / 2; // RTL: first word sits on the right
+    let x = (W + ln.width) / 2;
     const y = boxY + padY + lh * (li + 0.5);
     ln.words.forEach((w) => {
       const ww = ctx.measureText(w).width;
       const wx = x - ww;
       const isActive = idx === activeIdx;
-      const isPast = idx < activeIdx;
       ctx.save();
       if (isActive) {
-        ctx.translate(wx + ww / 2, y);
-        ctx.scale(1.06, 1.06);
-        ctx.translate(-(wx + ww / 2), -y);
-        ctx.shadowColor = P.glow; ctx.shadowBlur = 26;
-        ctx.fillStyle = P.accent;
-      } else {
-        ctx.fillStyle = isPast ? P.text : 'rgba(255,255,255,.78)';
-      }
+        ctx.translate(wx + ww / 2, y); ctx.scale(1.06, 1.06); ctx.translate(-(wx + ww / 2), -y);
+        ctx.shadowColor = P.glow; ctx.shadowBlur = 26; ctx.fillStyle = P.accent;
+      } else ctx.fillStyle = idx < activeIdx ? P.text : 'rgba(255,255,255,.78)';
       ctx.fillText(w, wx, y);
       ctx.restore();
-      x -= ww + space;
-      idx++;
+      x -= ww + space; idx++;
     });
   });
   ctx.restore();
@@ -924,26 +928,189 @@ function drawCaption(t) {
 
 function drawProgress(t) {
   const p = clamp(t / (state.outDur || 1), 0, 1);
-  const P = PRESETS[state.preset] || PRESETS.yellow;
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,255,255,.16)';
-  ctx.fillRect(0, H - 8, W, 8);
-  ctx.fillStyle = P.accent;
-  ctx.fillRect(0, H - 8, W * p, 8);
-  ctx.restore();
+  const P = CAP_STYLES[state.preset] || CAP_STYLES.yellow;
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(0, H - 8, W, 8);
+  ctx.fillStyle = P.accent; ctx.fillRect(0, H - 8, W * p, 8);
 }
-
 function drawMark() {
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.font = '700 22px Cairo, sans-serif';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'left';
-  ctx.fillText('TrendCut', 26, H - 34);
-  ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.5;
+  ctx.font = '700 22px Cairo, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+  ctx.fillText('TrendCut', 26, H - 34); ctx.restore();
 }
 
-/* ---------------- plans ---------------- */
+/* ---------------- studio ui ---------------- */
+function showStudio() {
+  $('#hero').classList.add('hidden');
+  ['stageWrap', 'toolsPanel', 'analysisPanel', 'aiPanel', 'capsPanel', 'stylePanel', 'exportPanel', 'howPanel']
+    .forEach((id) => { const el = $('#' + id); if (el) el.classList.remove('hidden'); });
+  const e = $('#stageEmpty'); if (e) e.style.display = 'none';
+  $('#tAll').textContent = fmt(state.outDur);
+}
+
+function renderAll() {
+  renderTimeline(); renderClipTools(); renderStats(); renderCaps(); renderPresets(); renderFx(); renderTextsList();
+}
+
+function renderTimeline() {
+  const box = $('#timeline');
+  if (!box) return;
+  box.innerHTML = '';
+  state.clips.forEach((c, i) => {
+    const m = mediaOf(c);
+    const d = document.createElement('button');
+    d.className = 'tclip' + (c.id === state.sel ? ' on' : '');
+    d.style.flexGrow = String(Math.max(0.6, clipDur(c)));
+    d.innerHTML = `<span class="tc-idx">${i + 1}</span>
+      ${m && m.thumb ? `<img src="${m.thumb}" alt="">` : '<span class="tc-noimg"></span>'}
+      <span class="tc-meta">${clipDur(c).toFixed(1)}s${c.speed !== 1 ? ' · ' + c.speed + '×' : ''}</span>`;
+    d.addEventListener('click', () => { state.sel = c.id; renderTimeline(); renderClipTools(); });
+    box.append(d);
+  });
+}
+
+function selClip() { return clipById(state.sel) || state.clips[0]; }
+
+function renderClipTools() {
+  const c = selClip();
+  if (!c) return;
+  $$('#speedChips .chip').forEach((b) => b.classList.toggle('on', Number(b.dataset.speed) === c.speed));
+  $$('#filterChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.filter === c.filter));
+  $$('#transChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.trans === c.transition));
+}
+
+function renderFx() {
+  const box = $('#fxList');
+  if (!box) return;
+  box.innerHTML = '';
+  state.effects.slice().sort((a, b) => a.t - b.t).forEach((e) => {
+    const b = document.createElement('button');
+    b.className = 'chip on';
+    b.innerHTML = `${e.type === 'flash' ? '⚡' : e.type === 'glitch' ? '📺' : '💥'} ${e.t.toFixed(1)}s ✕`;
+    b.addEventListener('click', () => { state.effects = state.effects.filter((x) => x !== e); renderFx(); });
+    box.append(b);
+  });
+}
+
+function renderTextsList() {
+  const box = $('#textList');
+  if (!box) return;
+  box.innerHTML = '';
+  state.texts.slice().sort((a, b) => a.t - b.t).forEach((tx) => {
+    const b = document.createElement('button');
+    b.className = 'chip on';
+    b.textContent = `${tx.text.slice(0, 14)} ${tx.t.toFixed(1)}s ✕`;
+    b.addEventListener('click', () => { state.texts = state.texts.filter((x) => x !== tx); renderTextsList(); });
+    box.append(b);
+  });
+}
+
+function renderStats() {
+  const el = $('#stats');
+  if (!el) return;
+  const total = state.medias.reduce((a, m) => a + m.dur, 0);
+  el.innerHTML = `
+    <div class="stat"><span class="dot"></span>كليبات <b>${state.clips.length}</b></div>
+    <div class="stat"><span class="dot"></span>مدة <b>${fmt(state.outDur)}</b></div>
+    <div class="stat"><span class="dot"></span>مؤثرات <b>${state.effects.length}</b></div>
+    <div class="stat"><span class="dot"></span>نصوص <b>${state.texts.length}</b></div>`;
+}
+
+/* ---------------- clip operations ---------------- */
+function setIn() {
+  const c = selClip(); const h = clipAt(state.outTime);
+  if (!c) return;
+  const src = h && h.clip === c ? h.srcT : c.in;
+  c.in = clamp(src, 0, c.out - 0.3);
+  recompute(); renderAll(); draw(state.outTime);
+}
+function setOut() {
+  const c = selClip(); const h = clipAt(state.outTime);
+  if (!c) return;
+  const src = h && h.clip === c ? h.srcT : c.out;
+  c.out = clamp(src, c.in + 0.3, mediaOf(c).dur);
+  recompute(); renderAll(); draw(state.outTime);
+}
+function splitClip() {
+  const h = clipAt(state.outTime);
+  if (!h) return;
+  const c = h.clip;
+  const cut = clamp(h.srcT, c.in + 0.2, c.out - 0.2);
+  if (cut <= c.in + 0.15 || cut >= c.out - 0.15) return;
+  const right = { ...c, id: 'c' + (++cid), in: cut };
+  c.out = cut;
+  state.clips.splice(state.clips.indexOf(c) + 1, 0, right);
+  recompute(); renderAll(); draw(state.outTime);
+}
+function dupClip() {
+  const c = selClip(); if (!c) return;
+  const copy = { ...c, id: 'c' + (++cid) };
+  state.clips.splice(state.clips.indexOf(c) + 1, 0, copy);
+  state.sel = copy.id;
+  recompute(); renderAll();
+}
+function delClip() {
+  if (state.clips.length <= 1) return;
+  const i = state.clips.findIndex((c) => c.id === state.sel);
+  state.clips.splice(i, 1);
+  state.sel = state.clips[Math.max(0, i - 1)].id;
+  recompute(); renderAll(); draw(state.outTime);
+}
+function moveClip(dir) {
+  const i = state.clips.findIndex((c) => c.id === state.sel);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= state.clips.length) return;
+  const [c] = state.clips.splice(i, 1);
+  state.clips.splice(j, 0, c);
+  recompute(); renderAll(); draw(state.outTime);
+}
+
+$$('#clipActions .tbtn').forEach((b) => b.addEventListener('click', () => {
+  const a = b.dataset.act;
+  if (a === 'in') setIn();
+  if (a === 'out') setOut();
+  if (a === 'split') splitClip();
+  if (a === 'dup') dupClip();
+  if (a === 'del') delClip();
+  if (a === 'left') moveClip(-1);
+  if (a === 'right') moveClip(1);
+}));
+
+$$('#speedChips .chip').forEach((b) => b.addEventListener('click', () => {
+  const c = selClip(); if (!c) return;
+  c.speed = Number(b.dataset.speed);
+  recompute(); renderAll(); draw(state.outTime);
+}));
+$$('#filterChips .chip').forEach((b) => b.addEventListener('click', () => {
+  const c = selClip(); if (!c) return;
+  c.filter = b.dataset.filter;
+  renderClipTools(); draw(state.outTime);
+}));
+$$('#transChips .chip').forEach((b) => b.addEventListener('click', () => {
+  const c = selClip(); if (!c) return;
+  c.transition = b.dataset.trans;
+  renderClipTools(); draw(state.outTime);
+}));
+$$('[data-fx]').forEach((b) => b.addEventListener('click', () => {
+  state.effects.push({ id: 'e' + Date.now(), type: b.dataset.fx, t: state.outTime, dur: 0.5 });
+  renderFx(); renderStats(); draw(state.outTime);
+}));
+$$('#textOpts [data-pos]').forEach((b) => b.addEventListener('click', () => {
+  state.textPos = b.dataset.pos;
+  $$('#textOpts [data-pos]').forEach((x) => x.classList.toggle('on', x === b));
+}));
+$$('#textOpts [data-anim]').forEach((b) => b.addEventListener('click', () => {
+  state.textAnim = b.dataset.anim;
+  $$('#textOpts [data-anim]').forEach((x) => x.classList.toggle('on', x === b));
+}));
+$('#addText') && $('#addText').addEventListener('click', () => {
+  const v = $('#textInput').value.trim();
+  if (!v) return;
+  state.texts.push({ id: 't' + Date.now(), text: v, t: state.outTime, dur: 3, pos: state.textPos, anim: state.textAnim });
+  $('#textInput').value = '';
+  renderTextsList(); renderStats(); draw(state.outTime);
+});
+
+/* ---------------- plans / AI (unchanged) ---------------- */
 function splitLines(text, max = 6) {
   const words = String(text || '').replace(/[.,،]/g, ' ').split(/\s+/).filter(Boolean);
   if (!words.length) return [];
@@ -952,170 +1119,182 @@ function splitLines(text, max = 6) {
   for (let i = 0; i < words.length; i += per) out.push(words.slice(i, i + per).join(' '));
   return out.slice(0, 8);
 }
-
 function localPlan(brief) {
   const b = (brief || '').trim();
   const caps = b ? splitLines(b) : ['مونتاج تريند', 'كلمة بكلمة', 'على الشاشة'];
-  const lower = b.toLowerCase();
   let preset = 'yellow', grade = 'warm';
   if (/سينمائي|هادي|هدوء/.test(b)) { preset = 'white'; grade = 'cool'; }
   if (/تعليمي|شرح/.test(b)) { preset = 'white'; grade = 'none'; }
-  if (/مطعم|أكل|اكل|كافيه|قهوة/.test(b)) { preset = 'yellow'; grade = 'warm'; }
   if (/رياض|جيم|طاقة|حماس/.test(b)) { preset = 'red'; grade = 'warm'; }
-  return {
-    hook: b ? b.split(/[،,.]/)[0].slice(0, 48) : 'خد بالك من الحتة دي',
-    captions: caps,
-    preset, grade, zoom: true, trim: true, source: 'local'
-  };
+  return { hook: b ? b.split(/[،,.]/)[0].slice(0, 48) : 'خد بالك من الحتة دي', captions: caps, preset, grade, source: 'local' };
 }
-
 function applyPlan(plan, opts = {}) {
   if (!plan) return;
   state.hook = (plan.hook || '').trim();
-  state.preset = PRESETS[plan.preset] ? plan.preset : state.preset;
+  state.preset = CAP_STYLES[plan.preset] ? plan.preset : state.preset;
   state.grade = ['warm', 'cool', 'none'].includes(plan.grade) ? plan.grade : state.grade;
-  state.trim = plan.trim !== false;
-  state.zoom = plan.zoom !== false;
-  buildSegments();
-
   const lines = (plan.captions || []).map((c) => (typeof c === 'string' ? c : c.text)).filter(Boolean);
-  const n = Math.max(1, lines.length);
-  const total = state.outDur || state.duration;
-  // captions cover the clip, leaving the hook room at the start
-  const start = Math.min(1.2, total * 0.08);
-  const span = Math.max(0.5, total - start - 0.2);
-  const each = span / n;
-  state.captions = lines.map((text, i) => ({
-    text,
-    start: start + i * each,
-    end: start + (i + 1) * each - 0.02
-  }));
-
-  renderCaps();
-  renderPresets();
-  $('#trimSw').classList.toggle('on', state.trim);
-  $('#zoomSw').classList.toggle('on', state.zoom);
-  $$('#gradeChips .chip').forEach((c) => c.classList.toggle('on', c.dataset.grade === state.grade));
-  $('#tAll').textContent = fmt(state.outDur);
-  renderStats();
+  retime(lines);
+  renderCaps(); renderPresets(); renderStats();
   if (!opts.silent) draw(state.outTime);
 }
-
-/* ---------------- AI ---------------- */
-function cfg() {
-  try { return JSON.parse(localStorage.getItem('tc_cfg') || '{}'); } catch (e) { return {}; }
+function retime(lines) {
+  const total = state.outDur || 1;
+  const start = Math.min(1.2, total * 0.08);
+  const span = Math.max(0.5, total - start - 0.2);
+  const each = span / Math.max(1, lines.length);
+  state.captions = lines.map((text, i) => ({ text, start: start + i * each, end: start + (i + 1) * each - 0.02 }));
 }
 
+function cfg() { try { return JSON.parse(localStorage.getItem('tc_cfg') || '{}'); } catch (e) { return {}; } }
 async function post(url, body, headers) {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {}),
-    body: JSON.stringify(body)
-  });
+  const res = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {}), body: JSON.stringify(body) });
   const text = await res.text();
-  let json = null;
-  try { json = JSON.parse(text); } catch (e) {}
+  let json = null; try { json = JSON.parse(text); } catch (e) {}
   if (!res.ok) {
-    const msg = (json && (json.error?.message || json.error || json.message)) || text.slice(0, 200);
-    const err = new Error(msg || ('HTTP ' + res.status));
+    const err = new Error((json && (json.error?.message || json.message)) || text.slice(0, 160) || ('HTTP ' + res.status));
     err.status = res.status;
-    err.retryAfter = (json && (json.retry_after || json.error?.retry_after)) || 45;
     throw err;
   }
   if (!json) throw new Error('رد غريب من الموديل');
   return json;
 }
+const GROQ_BASE = 'https://api.groq.com/openai/v1';
+const GROQ_MODEL = 'qwen/qwen3.8-27b';
+const GROQ_ALT = 'llama-3.3-70b-versatile';
+
+async function groqCall(key, model, messages) {
+  return post(GROQ_BASE + '/chat/completions',
+    { model, messages, temperature: 0.85, max_tokens: 800, response_format: { type: 'json_object' } },
+    { Authorization: 'Bearer ' + key });
+}
 
 async function callModel(system, user) {
   const c = cfg();
-  const provider = c.provider || 'free';
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+  const provider = c.provider || (c.key ? 'groq' : 'free');
 
+  if (provider === 'groq' && c.key) {
+    try {
+      const j = await groqCall(c.key, c.model || GROQ_MODEL, messages);
+      return j.choices[0].message.content;
+    } catch (e) {
+      if (e.status === 404 || e.status === 400) {
+        const j = await groqCall(c.key, GROQ_ALT, messages);
+        return j.choices[0].message.content;
+      }
+      throw e;
+    }
+  }
   if (provider === 'custom' && c.baseUrl && c.key) {
-    const j = await post(c.baseUrl.replace(/\/$/, '') + '/chat/completions',
-      { model: c.model || 'glm-4.6-flash', messages, temperature: 0.8, max_tokens: 800 },
-      { Authorization: 'Bearer ' + c.key });
+    const j = await post(c.baseUrl.replace(/\/$/, '') + '/chat/completions', { model: c.model || GROQ_MODEL, messages, max_tokens: 800 }, { Authorization: 'Bearer ' + c.key });
     return j.choices[0].message.content;
   }
-  if (provider === 'free2') {
-    const j = await post('https://api.llm7.io/v1/chat/completions',
-      { model: 'gpt-oss:20b', messages, temperature: 0.8, max_tokens: 800 });
-    return j.choices[0].message.content;
-  }
-  const j = await post('https://text.pollinations.ai/openai',
-    { model: 'openai-fast', messages, max_tokens: 800 });
+  const j = await post('https://text.pollinations.ai/openai', { model: 'openai', messages, max_tokens: 800 });
   return j.choices[0].message.content;
+}
+
+function explain(err) {
+  if (!err) return 'حصلت مشكلة غير متوقعة.';
+  if (err.status === 401 || err.status === 403) return 'المفتاح مرفوض. افتح ⚙ والصق مفتاح Groq صحيح من console.groq.com/keys.';
+  if (err.status === 429) return 'وصلت لحد الطلبات المجاني دلوقتي. استنى دقيقة وجرب تاني.';
+  if (err.status === 404) return 'الموديل مش متاح على حسابك — من ⚙ غيّر الموديل.';
+  if (err.status === 400) return 'الطلب اترفض (' + (err.message || '') + '). جرب موديل تاني من ⚙.';
+  if (err.status === 402) return 'الموديل المجاني من غير مفتاح مشغول. حط مفتاح Groq من ⚙ وبيشتغل على طول.';
+  if (err.status === 503) return 'خدمة الموديل المجاني واقعة دلوقتي. حط مفتاح Groq من ⚙.';
+  if (err.name === 'TypeError') return 'مفيش اتصال بالموديل. اتأكد من النت أو حط مفتاح Groq من ⚙.';
+  return 'مش عارف أوصل للموديل (' + (err.message || '') + ').';
+}
+
+const planCache = {};
+const planBusy = {};
+
+async function fetchPlan(brief, onWait) {
+  const key = brief + '|' + Math.round(state.outDur);
+  if (planCache[key]) return planCache[key];
+  if (planBusy[key]) return planBusy[key];
+  const job = (async () => {
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const raw = await callModel(SYSTEM, `فيديو مدته ${state.outDur.toFixed(1)} ثانية، ${state.clips.length} كليب.\nفكرة صاحب الفيديو: ${brief}`);
+        const plan = parsePlan(raw);
+        if (plan && plan.captions && plan.captions.length) { planCache[key] = plan; return plan; }
+        lastErr = new Error('رد مش مفهوم');
+      } catch (e) {
+        lastErr = e;
+        const wait = Number(e.retryAfter) || (e.status === 402 ? 45 : 0);
+        if (attempt === 0 && (e.status === 402 || e.status === 503 || e.status === 429)) {
+          for (let left = Math.min(wait || 45, 50); left > 0; left -= 5) {
+            if (onWait) onWait(left);
+            await new Promise((r) => setTimeout(r, 5000));
+          }
+          continue;
+        }
+        break;
+      }
+    }
+    throw lastErr || new Error('مش رادّ');
+  })();
+  planBusy[key] = job;
+  try { return await job; } finally { delete planBusy[key]; }
 }
 
 function parsePlan(raw) {
   if (!raw) return null;
-  let s = String(raw).trim();
-  s = s.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  let s = String(raw).trim().replace(/^```(json)?/i, '').replace(/```$/, '').trim();
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a === -1 || b === -1) return null;
   try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
 }
 
-const SYSTEM = `انت مخرج مونتاج مصري شاطر في ريلز تريند. بتفكر زي مونتير محترف: هوك قوي في أول ثانيتين، كابشنز قصيرة كلمة بكلمة، إيقاع سريع.
-ترجع JSON فقط، من غير أي كلام قبله أو بعده، بالشكل ده بالظبط:
-{"hook":"جملة هوك قصيرة تظهر أول 3 ثواني","captions":["سطر","سطر"],"preset":"yellow","grade":"warm","zoom":true,"trim":true}
-قواعد صارمة:
-- العامية المصرية فقط، من غير فصحى ومن غير إيموجي ومن غير هاشتاج.
-- من 4 لـ 7 كابشنز، كل واحد من 2 لـ 5 كلمات، وكلهم مع بعض بيحكوا فكرة الفيديو بالترتيب.
-- preset واحد من: yellow أو white أو red أو lime.
-- grade واحد من: warm أو cool أو none.
-- hook أقصاه 7 كلمات.
-- مفيش أي شرح خارج الـ JSON.`;
+const SYSTEM = `انت مخرج مونتاج مصري شاطر في ريلز تريند. ترجع JSON فقط بالشكل:
+{"hook":"جملة هوك قصيرة","captions":["سطر","سطر"],"preset":"yellow","grade":"warm"}
+قواعد: عامية مصرية، من 4 لـ 7 كابشنز، كل واحد 2-5 كلمات، preset من yellow/white/red/lime، grade من warm/cool/none، hook أقصاه 7 كلمات، مفيش أي كلام خارج الـ JSON.`;
 
-$('#aiBtn').addEventListener('click', async () => {
+$('#aiBtn') && $('#aiBtn').addEventListener('click', async () => {
   const brief = $('#brief').value.trim();
-  const status = $('#aiStatus');
-  const btn = $('#aiBtn');
+  const status = $('#aiStatus'), btn = $('#aiBtn');
   if (!brief) { setStatus(status, 'اكتب فكرتك الأول (سطر واحد يكفي).', 'err'); return; }
-
-  const key = brief + '|' + Math.round(state.duration);
+  const key = brief + '|' + Math.round(state.outDur);
   if (state.lastPlan && state.lastPlanKey === key && Date.now() - state.lastPlanAt < 5 * 60 * 1000) {
-    applyPlan(state.lastPlan);
-    setStatus(status, 'نفس الفكرة — استخدمت الخطة اللي عملتها قبل كده.', 'ok');
-    return;
+    applyPlan(state.lastPlan); setStatus(status, 'نفس الفكرة — استخدمت الخطة اللي عملتها قبل كده.', 'ok'); return;
   }
-
   btn.disabled = true;
   setStatus(status, 'المخرج الذكي بيكتب الخطة…');
-  const user = `فيديو مدته ${state.outDur.toFixed(1)} ثانية، ${Math.max(1, state.scenes)} مشهد، فيه ${state.silences.length} سكتة اتشالت.
-فكرة صاحب الفيديو: ${brief}`;
-
   let plan = null, err = null;
   try {
-    const raw = await callModel(SYSTEM, user);
-    plan = parsePlan(raw);
-    if (plan) plan.source = 'ai';
+    plan = await fetchPlan(brief, (left) => setStatus(status, `الموديل المجاني مشغول — بيحاول تاني بعد ${left} ثانية…`));
   } catch (e) { err = e; }
-
   if (plan && plan.captions && plan.captions.length) {
     state.lastPlan = plan; state.lastPlanKey = key; state.lastPlanAt = Date.now();
     applyPlan(plan);
     setStatus(status, `الخطة جاهزة (${plan.captions.length} كابشن). اتطبقت على المعاينة.`, 'ok');
   } else {
-    const fallback = localPlan(brief);
-    applyPlan(fallback);
-    const why = err && err.status === 402
-      ? `الموديل المجاني مسموح له طلب كل ${err.retryAfter || 45} ثانية.`
-      : 'الموديل مش رادّ دلوقتي.';
-    setStatus(status, `${why} عملتلك خطة محلية من كلامك — جرّب الزرار تاني بعد شوية.`, 'err');
+    applyPlan(localPlan(brief));
+    setStatus(status, explain(err) + ' عملتلك خطة محلية من كلامك لحد ما تظبط المفتاح.', 'err');
   }
   btn.disabled = false;
 });
 
-$$('#chips .chip').forEach((c) => c.addEventListener('click', () => {
+let preTimer = null;
+$('#brief') && $('#brief').addEventListener('input', () => {
+  clearTimeout(preTimer);
+  const v = $('#brief').value.trim();
+  if (v.length < 8) return;
+  preTimer = setTimeout(() => { fetchPlan(v).then(() => setStatus($('#aiStatus'), 'الخطة جاهزة قبل ما تدوس — دوس الزرار.')).catch(() => {}); }, 1200);
+});
+
+$$('#chips .chip[data-fill]').forEach((c) => c.addEventListener('click', () => {
   $('#brief').value = c.dataset.fill;
   $$('#chips .chip').forEach((x) => x.classList.remove('on'));
   c.classList.add('on');
 }));
 
-/* ---------------- caption editor ---------------- */
+/* ---------------- captions editor ---------------- */
 function renderCaps() {
   const box = $('#caps');
+  if (!box) return;
   box.innerHTML = '';
   if (!state.captions.length) {
     box.innerHTML = '<div class="sub" style="margin:0">مفيش كابشنز لسه. اكتب فكرتك فوق ودوس «اعمل خطة المونتاج».</div>';
@@ -1128,55 +1307,29 @@ function renderCaps() {
     const inp = document.createElement('input');
     inp.value = c.text;
     inp.addEventListener('input', () => { c.text = inp.value; draw(state.outTime); });
-    inp.addEventListener('focus', () => { state.outTime = c.start; video.currentTime = sourceForOut(c.start); draw(c.start); });
+    inp.addEventListener('focus', () => { state.outTime = c.start; draw(c.start); });
     const del = document.createElement('button');
     del.textContent = '✕';
-    del.title = 'امسح السطر';
-    del.addEventListener('click', () => { state.captions.splice(i, 1); retime(); renderCaps(); draw(state.outTime); });
+    del.addEventListener('click', () => { state.captions.splice(i, 1); retime(state.captions.map((x) => x.text)); renderCaps(); draw(state.outTime); });
     row.append(inp, del);
     box.append(row);
   });
 }
-
-function retime() {
-  const n = Math.max(1, state.captions.length);
-  const total = state.outDur || state.duration;
-  const start = Math.min(1.2, total * 0.08);
-  const span = Math.max(0.5, total - start - 0.2);
-  const each = span / n;
-  state.captions.forEach((c, i) => { c.start = start + i * each; c.end = start + (i + 1) * each - 0.02; });
-}
-
-$('#addCapBtn').addEventListener('click', () => {
-  state.captions.push({ text: 'سطر جديد', start: 0, end: 1 });
-  retime(); renderCaps();
+$('#addCapBtn') && $('#addCapBtn').addEventListener('click', () => {
+  retime([...state.captions.map((c) => c.text), 'سطر جديد']);
+  renderCaps();
 });
 
 /* ---------------- style controls ---------------- */
-function renderPresets() {
-  $$('#presets .preset').forEach((p) => p.classList.toggle('on', p.dataset.preset === state.preset));
-}
-$$('#presets .preset').forEach((p) => p.addEventListener('click', () => {
-  state.preset = p.dataset.preset; renderPresets(); draw(state.outTime);
-}));
+function renderPresets() { $$('#presets .preset').forEach((p) => p.classList.toggle('on', p.dataset.preset === state.preset)); }
+$$('#presets .preset').forEach((p) => p.addEventListener('click', () => { state.preset = p.dataset.preset; renderPresets(); draw(state.outTime); }));
+$('#sizeRange') && $('#sizeRange').addEventListener('input', (e) => { state.sizeMult = Number(e.target.value) / 100; draw(state.outTime); });
+$('#zoomSw') && $('#zoomSw').addEventListener('click', (e) => { state.zoom = !state.zoom; e.currentTarget.classList.toggle('on', state.zoom); draw(state.outTime); });
 $$('#gradeChips .chip').forEach((c) => c.addEventListener('click', () => {
   state.grade = c.dataset.grade;
   $$('#gradeChips .chip').forEach((x) => x.classList.toggle('on', x === c));
   draw(state.outTime);
 }));
-$('#sizeRange').addEventListener('input', (e) => {
-  state.sizeMult = Number(e.target.value) / 100; draw(state.outTime);
-});
-$('#trimSw').addEventListener('click', (e) => {
-  state.trim = !state.trim;
-  e.currentTarget.classList.toggle('on', state.trim);
-  buildSegments(); retime(); renderStats(); renderCaps(); draw(state.outTime);
-});
-$('#zoomSw').addEventListener('click', (e) => {
-  state.zoom = !state.zoom;
-  e.currentTarget.classList.toggle('on', state.zoom);
-  draw(state.outTime);
-});
 
 /* ---------------- export ---------------- */
 function pickMime() {
@@ -1184,13 +1337,9 @@ function pickMime() {
   for (const m of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
   return '';
 }
-
-$('#exportBtn').addEventListener('click', async () => {
+$('#exportBtn') && $('#exportBtn').addEventListener('click', async () => {
   const status = $('#exportStatus');
-  if (!window.MediaRecorder || !cv.captureStream) {
-    setStatus(status, 'التصدير محتاج Chrome أو Edge أو Safari حديث. المعاينة شغالة عادي.', 'err');
-    return;
-  }
+  if (!window.MediaRecorder || !cv.captureStream) { setStatus(status, 'التصدير محتاج Chrome أو Edge أو Safari حديث.', 'err'); return; }
   state.exporting = true;
   $('#exportOut').classList.remove('show');
   $('#progress').classList.add('show');
@@ -1198,15 +1347,12 @@ $('#exportBtn').addEventListener('click', async () => {
   setStatus(status, 'بيسجّل… سيب الصفحة مفتوحة لحد ما يخلص.');
 
   const stream = cv.captureStream(30);
-  try {
-    const vs = video.captureStream ? video.captureStream() : (video.mozCaptureStream ? video.mozCaptureStream() : null);
-    if (vs) vs.getAudioTracks().forEach((t) => stream.addTrack(t));
-  } catch (e) {}
+  ensureAudio();
+  try { if (audioDest) audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); } catch (e) {}
 
   const mime = pickMime();
   const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4500000 } : { videoBitsPerSecond: 4500000 });
-  state.recorder = rec;
-  state.chunks = [];
+  state.recorder = rec; state.chunks = [];
   rec.ondataavailable = (e) => { if (e.data.size) state.chunks.push(e.data); };
   rec.onstop = () => {
     const type = rec.mimeType || 'video/webm';
@@ -1214,99 +1360,141 @@ $('#exportBtn').addEventListener('click', async () => {
     const url = URL.createObjectURL(blob);
     $('#outVideo').src = url;
     const ext = type.includes('mp4') ? 'mp4' : 'webm';
-    $('#dlBtn').href = url;
-    $('#dlBtn').download = 'trendcut.' + ext;
+    $('#dlBtn').href = url; $('#dlBtn').download = 'trendcut.' + ext;
     $('#exportOut').classList.add('show');
     $('#progress i').style.width = '100%';
     setStatus(status, `خلص — ${(blob.size / 1048576).toFixed(1)} ميجا. نزّله من تحت.`, 'ok');
-    state.exporting = false;
-    state.recorder = null;
+    state.exporting = false; state.recorder = null;
     $('#playBtn').textContent = '▶';
   };
-
   state.outTime = 0;
-  video.currentTime = 0;
   draw(0);
-  video.muted = false;
-  const go = () => {
-    rec.start(120);
-    stuckSince = 0; nudged = false; lastVt = -1;
-    state.playing = true;
-    $('#playBtn').textContent = '❚❚';
-    $('#stageEmpty').style.display = 'none';
-  };
-  const started = video.play();
-  if (started && started.then) {
-    started.then(go).catch(() => {
-      video.muted = true;
-      video.play().then(go).catch(() => {
-        state.exporting = false;
-        setStatus(status, 'المتصفح منع تشغيل الفيديو. دوس ▶ الأول، وبعدها ابدأ التصدير.', 'err');
-      });
-    });
-  } else go();
-
+  rec.start(120);
+  play();
   const timer = setInterval(() => {
-    const p = clamp(state.outTime / (state.outDur || 1), 0, 1);
-    $('#progress i').style.width = (p * 100).toFixed(0) + '%';
-    if (!state.exporting || p >= 0.999) clearInterval(timer);
+    $('#progress i').style.width = (clamp(state.outTime / (state.outDur || 1), 0, 1) * 100).toFixed(0) + '%';
+    if (!state.exporting) clearInterval(timer);
   }, 250);
 });
 
 /* ---------------- settings ---------------- */
 const dlg = $('#settingsDlg');
-$('#settingsBtn').addEventListener('click', () => {
+function syncDialog() {
+  const p = $('#providerSel').value;
+  $('#customBox').classList.toggle('hidden', p !== 'custom');
+  $('#modelBox').classList.toggle('hidden', p !== 'groq');
+  $('#keyLbl').textContent = p === 'groq' ? 'مفتاح Groq' : p === 'custom' ? 'API Key' : 'مش مطلوب — سيبها فاضية';
+  $('#dlgHint').textContent = p === 'groq'
+    ? 'مفتاح مجاني من console.groq.com/keys — 1000 طلب في اليوم. لو الموديل مش متاح بيجرب llama-3.3-70b-versatile لوحده.'
+    : p === 'free' ? 'بدون مفتاح، بس الطلبات محدودة (طلب كل 45 ثانية) وممكن تكون مشغولة.' : 'أي مزود متوافق مع OpenAI.';
+}
+$('#settingsBtn') && $('#settingsBtn').addEventListener('click', () => {
   const c = cfg();
-  $('#providerSel').value = c.provider || 'free';
-  $('#customBox').classList.toggle('hidden', (c.provider || 'free') !== 'custom');
+  $('#providerSel').value = c.provider || (c.key ? 'groq' : 'groq');
   if (c.baseUrl) $('#baseUrl').value = c.baseUrl;
-  if (c.model) $('#modelName').value = c.model;
+  if (c.model) { $('#groqModel').value = c.model; $('#modelName').value = c.model; }
   if (c.key) $('#apiKey').value = c.key;
+  syncDialog();
   dlg.showModal();
 });
-$('#providerSel').addEventListener('change', (e) => {
-  $('#customBox').classList.toggle('hidden', e.target.value !== 'custom');
-});
-$('#dlgCancel').addEventListener('click', () => dlg.close());
-$('#dlgSave').addEventListener('click', () => {
-  const c = {
-    provider: $('#providerSel').value,
-    baseUrl: $('#baseUrl').value.trim(),
-    model: $('#modelName').value.trim(),
-    key: $('#apiKey').value.trim()
-  };
-  try { localStorage.setItem('tc_cfg', JSON.stringify(c)); } catch (e) {}
+$('#providerSel') && $('#providerSel').addEventListener('change', syncDialog);
+$('#dlgCancel') && $('#dlgCancel').addEventListener('click', () => dlg.close());
+$('#dlgSave') && $('#dlgSave').addEventListener('click', () => {
+  const provider = $('#providerSel').value;
+  const key = $('#apiKey').value.trim();
+  try {
+    localStorage.setItem('tc_cfg', JSON.stringify({
+      provider,
+      key,
+      baseUrl: provider === 'custom' ? $('#baseUrl').value.trim() : '',
+      model: provider === 'custom' ? $('#modelName').value.trim() : $('#groqModel').value.trim()
+    }));
+  } catch (e) {}
   dlg.close();
-  setStatus($('#aiStatus'), 'الإعدادات اتحفظت على الجهاز.', 'ok');
+  setStatus($('#aiStatus'), key ? 'المفتاح اتحفظ. المخرج الذكي جاهز.' : 'اتحفظ. من غير مفتاح، الموديل المجاني بس.', key ? 'ok' : '');
+});
+
+/* ---------------- inputs ---------------- */
+const fileInput = $('#fileInput'), fileInput2 = $('#fileInput2');
+$('#pickBtn') && $('#pickBtn').addEventListener('click', () => fileInput.click());
+fileInput && fileInput.addEventListener('change', (e) => {
+  const files = [...(e.target.files || [])];
+  if (files.length) addFiles(files);
+  e.target.value = '';
+});
+$('#addMediaBtn') && $('#addMediaBtn').addEventListener('click', () => fileInput2.click());
+fileInput2 && fileInput2.addEventListener('change', (e) => {
+  const files = [...(e.target.files || [])];
+  if (files.length) addFiles(files);
+  e.target.value = '';
+});
+const drop = $('#drop');
+if (drop) {
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const files = [...(e.dataTransfer.files || [])]; if (files.length) addFiles(files); });
+}
+$('#demoBtn') && $('#demoBtn').addEventListener('click', () => {
+  fetch('demo.mp4').then((r) => r.blob()).then((b) => addFiles([new File([b], 'demo.mp4', { type: b.type })]));
 });
 
 /* ---------------- boot ---------------- */
-window.addEventListener('resize', () => draw(state.outTime));
-if (document.fonts && document.fonts.ready) {
-  document.fonts.ready.then(() => draw(state.outTime));
+function buildChips() {
+  const sp = $('#speedChips');
+  if (sp && !sp.children.length) SPEEDS.forEach((s) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.dataset.speed = s; b.textContent = s + '×';
+    sp.append(b);
+  });
+  const fl = $('#filterChips');
+  if (fl && !fl.children.length) Object.entries(FILTERS).forEach(([k, v]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.dataset.filter = k; b.textContent = v.label;
+    fl.append(b);
+  });
+  const tr = $('#transChips');
+  if (tr && !tr.children.length) Object.entries(TRANS).forEach(([k, v]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.dataset.trans = k; b.textContent = v;
+    tr.append(b);
+  });
 }
+buildChips();
+// rebind dynamic chip handlers after build
+function bindChips() {
+  $$('#speedChips .chip').forEach((b) => b.onclick = () => { const c = selClip(); if (!c) return; c.speed = Number(b.dataset.speed); recompute(); renderAll(); draw(state.outTime); });
+  $$('#filterChips .chip').forEach((b) => b.onclick = () => { const c = selClip(); if (!c) return; c.filter = b.dataset.filter; renderClipTools(); draw(state.outTime); });
+  $$('#transChips .chip').forEach((b) => b.onclick = () => { const c = selClip(); if (!c) return; c.transition = b.dataset.trans; renderClipTools(); draw(state.outTime); });
+}
+bindChips();
+setInterval(bindChips, 1500);
+
+window.addEventListener('resize', () => draw(state.outTime));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw(state.outTime));
 
 const qs = new URLSearchParams(location.search);
 if (qs.get('demo')) {
-  loadSource('demo.mp4', 'demo.mp4', null).then(() => {
-    if (qs.get('plan')) {
-      const plan = {
-        hook: 'التريند مش صدفة',
-        captions: ['الفيديو ده', 'اتعمل في', 'دقيقة واحدة', 'من غير كاب كات', 'ومن غير سيرفر'],
-        preset: qs.get('preset') || 'yellow', grade: 'warm', zoom: true, trim: true
-      };
-      applyPlan(plan);
-      state.outTime = 2.4; video.currentTime = sourceForOut(2.4);
-    }
-    if (qs.get('export')) setTimeout(() => $('#exportBtn').click(), 600);
-    if (qs.get('ai')) {
-      $('#brief').value = qs.get('ai') === '1'
-        ? 'فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي'
-        : qs.get('ai');
-      $('#aiBtn').click();
-    }
-  });
+  fetch('demo.mp4').then((r) => r.blob()).then((b) => addFiles([new File([b], 'demo.mp4', { type: b.type })]))
+    .then(() => {
+      if (qs.get('plan')) {
+        applyPlan({ hook: 'التريند مش صدفة', captions: ['الفيديو ده', 'اتعمل في', 'دقيقة واحدة', 'من غير كاب كات'], preset: qs.get('preset') || 'yellow', grade: 'warm' });
+        state.outTime = 2.4;
+      }
+      if (qs.get('demo2')) {
+        state.outTime = 3.2; splitClip();
+        const c1 = state.clips[0]; c1.filter = 'bw'; c1.transition = 'flash';
+        const c2 = state.clips[1]; if (c2) { c2.speed = 1.5; c2.filter = 'warm'; c2.transition = 'zoom'; }
+        state.effects.push({ id: 'e1', type: 'glitch', t: 1.2, dur: 0.5 });
+        state.texts.push({ id: 't1', text: 'أدوات المونتاج', t: 0.4, dur: 3, pos: 'top', anim: 'pop' });
+        state.sel = c1.id;
+        recompute(); renderAll();
+        state.outTime = 1.4;
+      }
+      if (qs.get('ai')) { $('#brief').value = 'فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير'; $('#aiBtn').click(); }
+      draw(state.outTime);
+    });
 }
+requestAnimationFrame(tick);
 draw(0);
 })();
 
