@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrendCut — مونتاج تريند بالذكاء الاصطناعي</title>
+<meta name="description" content="ارفع الفيديو، اكتب فكرتك، والتطبيق يعمل المونتاج: كابشن كلمة بكلمة، قطع السكتات، ألوان، وزوم. من غير تسجيل ومن غير سيرفر.">
+<meta name="theme-color" content="#0B0B0C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <div class="mark">T</div>
+    <div>
+      <b>TrendCut</b>
+      <span>مونتاج تريند · ويب</span>
+    </div>
+  </div>
+  <span class="beta">BETA</span>
+  <div class="grow"></div>
+  <button class="icon-btn" id="settingsBtn" title="إعدادات الموديل" aria-label="إعدادات الموديل">⚙</button>
+</header>
+
+<main>
+  <div class="col-stage">
+    <div class="stack">
+      <section class="hero" id="hero">
+        <h1>مونتاج تريند <em>في دقيقة</em>، من غير كاب كات.</h1>
+        <p>ارفع الفيديو، اكتب فكرتك بالعربي، والتطبيق يقطّع السكتات، يحط كابشن كلمة بكلمة، يظبط الألوان ويعمل الزوم. كله جوه المتصفح.</p>
+
+        <div class="drop" id="drop">
+          <div class="big">اسحب الفيديو هنا</div>
+          <div class="hint">أو اختاره من تليفونك — MP4 / MOV / WEBM</div>
+          <div class="row">
+            <button class="btn primary" id="pickBtn">اختار فيديو</button>
+            <button class="btn ghost" id="demoBtn">جرّب بفيديو تجريبي</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage-wrap hidden" id="stageWrap">
+        <div class="stage" id="stage">
+          <canvas id="cv" width="720" height="1280"></canvas>
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="rec"><i></i><span id="recLabel">معاينة</span></div>
+          <div class="stage-empty" id="stageEmpty"><div><b>الفيديو جاهز</b>دوس ▶ عشان تشوف المونتاج</div></div>
+        </div>
+
+        <div class="transport">
+          <button class="play" id="playBtn" aria-label="تشغيل">▶</button>
+          <div class="scrub">
+            <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="شريط الوقت">
+            <div class="time"><span id="tNow">0:00</span><span id="tAll">0:00</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="stack" id="workCol">
+
+
+    <section class="panel hidden" id="agentPanel">
+      <h2><span class="tag">وكيل</span> قول اللي عايزه</h2>
+      <div class="sub">اكتب أمر بالعامية، سطر لكل أمر. الوكيل بينفذه على التايم لاين قدامك، وبتقدر توقف أو ترجع بخطوة. بمفتاح في ⚙ بيفهم أي صياغة، ومن غيره بيفهم الأوامر المعروفة.</div>
+      <div class="agent-log" id="agentLog"></div>
+      <div class="agent-debug" id="agentDebug"></div>
+      <textarea id="cmd" rows="2" placeholder="مثال:&#10;اقص السكتات&#10;اعمل كابشن: السنة بتخلص"></textarea>
+      <div class="chips" id="cmdChips">
+        <button class="chip" data-cmd="اقص السكتات">اقص السكتات</button>
+        <button class="chip" data-cmd="شيل الصوت">شيل الصوت</button>
+        <button class="chip" data-cmd="اخفض الصوت">اخفض الصوت</button>
+        <button class="chip" data-cmd="اعمل فلتر سينمائي">فلتر سينمائي</button>
+        <button class="chip" data-cmd="خلي السرعة 1.5">سرعة 1.5</button>
+        <button class="chip" data-cmd="امسح الكليب">امسح كليب</button>
+        <button class="chip" data-cmd="اعمل الكابشن أبيض">كابشن أبيض</button>
+        <button class="chip" data-cmd="حط فلاش هنا">فلاش</button>
+      </div>
+      <div class="row2">
+        <button class="btn primary" id="runCmd">نفّذ الأوامر</button>
+        <button class="btn ghost" id="stopCmd">إيقاف</button>
+        <button class="btn ghost" id="undoCmd">تراجع</button>
+      </div>
+      <div class="agent-steps" id="agentSteps"></div>
+    </section>
+    <section class="panel hidden" id="toolsPanel">
+      <h2><span class="tag">أدوات</span> المونتاج اليدوي</h2>
+      <div class="sub">دوس على كليب في التايم لاين، وبعدين عدّل عليه. كل حاجة بتظهر في المعاينة وبتطلع في التصدير.</div>
+      <div class="nle" id="nle">
+        <div class="nle-top">
+          <span class="nle-time" id="nleTime">0:00.0</span>
+          <span class="nle-hint">اسحب الشريط تحت المؤشر للتحريك، واسحب أطراف الكليب للقص</span>
+          <div class="nle-zoom">
+            <button class="zb" data-z="-1" aria-label="تصغير">−</button>
+            <span id="nleZoom">60</span>
+            <button class="zb" data-z="1" aria-label="تكبير">+</button>
+          </div>
+        </div>
+        <div class="nle-body">
+          <div class="nle-labels"><span>فيديو</span><span>نص</span><span>صوت</span></div>
+          <div class="nle-view" id="nleView">
+            <div class="nle-scroll" id="nleScroll">
+              <div class="nle-canvas" id="nleCanvas">
+                <div class="nle-ruler" id="nleRuler"></div>
+                <div class="nle-lane" id="laneVideo"></div>
+                <div class="nle-lane" id="laneOverlay"></div>
+                <div class="nle-lane" id="laneAudio"></div>
+              </div>
+            </div>
+            <div class="nle-playhead" id="nlePlayhead"></div>
+          </div>
+        </div>
+      </div>
+      <div class="toolrow" id="clipActions">
+        <button class="tbtn" data-act="in">قص البداية</button>
+        <button class="tbtn" data-act="out">قص النهاية</button>
+        <button class="tbtn" data-act="split">تقسيم</button>
+        <button class="tbtn" data-act="dup">نسخ</button>
+        <button class="tbtn" data-act="del">حذف</button>
+        <button class="tbtn" data-act="left">◀</button>
+        <button class="tbtn" data-act="right">▶</button>
+      </div>
+      <div class="ctl"><label>السرعة</label><div class="chips" id="speedChips"></div></div>
+      <div class="ctl"><label>الصوت</label>
+        <div class="chips" id="audioChips">
+          <button class="chip" data-audio="muteAll">🔇 كتم الكل</button>
+          <button class="chip" data-audio="muteClip">🔇 صوت الكليب</button>
+          <button class="chip" data-audio="vol0">0%</button>
+          <button class="chip" data-audio="vol50">50%</button>
+          <button class="chip" data-audio="vol100">100%</button>
+          <button class="chip" data-audio="vol150">150%</button>
+        </div>
+      </div>
+      <div class="ctl"><label>فلتر لوني</label><div class="chips" id="filterChips"></div></div>
+      <div class="ctl"><label>الانتقال</label><div class="chips" id="transChips"></div></div>
+      <div class="ctl"><label>مؤثرات عند المؤشر</label>
+        <div class="chips">
+          <button class="chip" data-fx="flash">⚡ فلاش</button>
+          <button class="chip" data-fx="glitch">📺 جليتش</button>
+          <button class="chip" data-fx="shake">💥 اهتزاز</button>
+        </div>
+        <div class="chips" id="fxList"></div>
+      </div>
+      <div class="ctl"><label>نص حر</label>
+        <div class="row2"><input id="textInput" placeholder="اكتب النص اللي عايزه يظهر"><button class="btn small" id="addText">أضف</button></div>
+        <div class="chips" id="textOpts">
+          <button class="chip" data-pos="top">فوق</button><button class="chip on" data-pos="mid">وسط</button><button class="chip" data-pos="bottom">تحت</button>
+          <button class="chip on" data-anim="pop">بوب</button><button class="chip" data-anim="slide">سلايد</button><button class="chip" data-anim="fade">فيد</button>
+        </div>
+        <div class="chips" id="textList"></div>
+      </div>
+      <div class="rowline"><div class="lbl">فيديو تاني<small>بيتضاف كليب جديد في الآخر</small></div><button class="btn small" id="addMediaBtn">+ فيديو</button></div>
+    </section>
+    <section class="panel hidden" id="analysisPanel">
+      <h2><span class="tag">تحليل</span> اللي لقيته في الفيديو</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="panel hidden" id="aiPanel">
+      <h2><span class="tag">AI</span> المخرج الذكي</h2>
+      <div class="sub">اكتب فكرتك بالعامية. الموديل يرجّع خطة مونتاج كاملة: هوك، كابشنز، ستايل، ألوان وزوم.</div>
+      <div class="status" id="keyHint"></div>
+      <textarea id="brief" placeholder="مثال: فيديو لكافيه في المنصورة، عايزه تريند سريع، كابشن أصفر كبير، وأول 3 ثواني هوك قوي"></textarea>
+      <div class="chips" id="chips">
+        <button class="chip" data-fill="تريند سريع، كابشن أصفر كبير، إيقاع سريع">تريند سريع</button>
+        <button class="chip" data-fill="فيديو هادي وسينمائي، كابشن أبيض نضيف، ألوان دافية">سينمائي</button>
+        <button class="chip" data-fill="ريلز تعليمي، النقط المهمة تظهر على الشاشة، كابشن أبيض بولد">تعليمي</button>
+        <button class="chip" data-fill="إعلان قصير لمطعم، هوك قوي في الأول، ألوان دافية وشهية">إعلان مطعم</button>
+      </div>
+      <button class="btn primary wide" id="aiBtn">اعمل خطة المونتاج</button>
+      <div class="status" id="aiStatus"></div>
+    </section>
+
+    <section class="panel hidden" id="capsPanel">
+      <h2><span class="tag">كابشن</span> النص على الشاشة</h2>
+      <div class="sub">اضغط على أي سطر تعدّله. الترتيب والتوقيت بيتظبطوا لوحدهم.</div>
+      <div class="caps" id="caps"></div>
+      <button class="btn ghost wide" id="addCapBtn" style="margin-top:10px">+ زوّد سطر</button>
+    </section>
+
+    <section class="panel hidden" id="stylePanel">
+      <h2><span class="tag">ستايل</span> شكل المونتاج</h2>
+      <div class="sub">4 ستايلات تريند، وتقدر تعدّل الكابشن واللون.</div>
+      <div class="presets" id="presets">
+        <button class="preset" data-preset="yellow"><div class="sw" style="background:linear-gradient(135deg,#FFD54A,#FF8A00)"></div>أصفر تريند</button>
+        <button class="preset" data-preset="white"><div class="sw" style="background:linear-gradient(135deg,#FFFFFF,#BFC6D1)"></div>أبيض نضيف</button>
+        <button class="preset" data-preset="red"><div class="sw" style="background:linear-gradient(135deg,#FF4B3E,#8A1B12)"></div>أحمر بولد</button>
+        <button class="preset" data-preset="lime"><div class="sw" style="background:linear-gradient(135deg,#B8FF3C,#1F8A2E)"></div>ليمون</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="rowline">
+          <div class="lbl">حجم الخط<small>الكابشن يكبر ويصغر</small></div>
+          <input type="range" id="sizeRange" min="70" max="140" value="100" style="width:44%">
+        </div>
+        <div class="rowline">
+          <div class="lbl">زوم على الكلام<small>بوش إن في اللحظات المهمة</small></div>
+          <div class="switch on" id="zoomSw"></div>
+        </div>
+        <div class="rowline">
+          <div class="lbl">لون الصورة<small>دافي / بارد / أصلي</small></div>
+          <div class="chips" id="gradeChips" style="margin:0">
+            <button class="chip on" data-grade="warm">دافي</button>
+            <button class="chip" data-grade="cool">بارد</button>
+            <button class="chip" data-grade="none">أصلي</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="exportPanel">
+      <h2><span class="tag">تصدير</span> نزّل الفيديو</h2>
+      <div class="sub">بيسجّل اللي شايفه بالظبط: الكابشن، الألوان، الزوم. MP4/WEBM من غير سيرفر.</div>
+      <button class="btn cream wide" id="exportBtn">ابدأ التصدير</button>
+      <div class="progress" id="progress"><i></i></div>
+      <div class="status" id="exportStatus"></div>
+      <div class="export-out" id="exportOut">
+        <video id="outVideo" controls playsinline></video>
+        <a class="btn primary wide" id="dlBtn" download="trendcut.webm" style="margin-top:10px">نزّل الملف</a>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="howPanel">
+      <h2>إيه اللي بيحصل بالظبط</h2>
+      <div class="sub" style="margin-bottom:0">
+        كل حاجة بتشتغل جوه المتصفح: تحليل الصوت للسكتات، تحليل الفريمات للمشاهد، والرسم على الكانفس.
+        الموديل المجاني بيكتب خطة المونتاج بس، والفيديو نفسه ما بيطلعش من جهازك.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  TrendCut — نسخة ويب تجريبية · مفيش تسجيل ومفيش رفع لأي سيرفر
+</footer>
+
+<input type="file" id="fileInput" accept="video/*" multiple class="sr">
+<input type="file" id="fileInput2" accept="video/*" multiple class="sr">
+<video id="srcVideo" playsinline crossorigin="anonymous" class="sr"></video>
+
+<dialog id="settingsDlg">
+  <h3>إعدادات الموديل</h3>
+  <div class="sub" style="color:var(--muted);font-size:12.5px">الأسرع والأثبت: مفتاح Groq مجاني (من غير كارت) وموديل Qwen. المفتاح بيتحفظ على جهازك بس.</div>
+  <label>المزوّد</label>
+  <select id="providerSel">
+    <option value="groq">Groq · Qwen — مفتاح مجاني</option>
+    <option value="free">مجاني بدون مفتاح (Pollinations)</option>
+    <option value="custom">مزود تاني (OpenAI-compatible)</option>
+  </select>
+  <label id="keyLbl">مفتاح Groq</label>
+  <input id="apiKey" type="password" placeholder="gsk_...">
+  <div id="customBox" class="hidden">
+    <label>Base URL</label>
+    <input id="baseUrl" placeholder="https://api.example.com/v1">
+    <label>Model</label>
+    <input id="modelName" placeholder="model-id">
+  </div>
+  <div id="modelBox">
+    <label>الموديل</label>
+    <input id="groqModel" placeholder="qwen/qwen3.8-27b" value="qwen/qwen3.8-27b">
+  </div>
+  <div class="hint" id="dlgHint">مفتاح مجاني من console.groq.com/keys — 1000 طلب في اليوم. لو الموديل مش متاح، التطبيق بيجرب llama-3.3-70b-versatile لوحده.</div>
+  <div class="actions">
+    <button class="btn ghost" id="dlgCancel">إلغاء</button>
+    <button class="btn primary" id="dlgSave">حفظ</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
